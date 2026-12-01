@@ -6,7 +6,7 @@ Multi-school web app, hosted on GitHub Pages, backed by Firebase (project `pushp
 
 1. **School page** (`index.html`): the user enters School Name and School Code. The app looks up `schools/{CODE}` in Firestore and checks that the name matches and the school is active.
 2. **Login** (`login.html`): Blue theme with Parents, Captain and Admin tabs, signing in with Firebase Authentication.
-3. **Signed-in pages**: `admin.html` (add captains and parents, turn them on/off), `captain.html` and `parent.html` (placeholders for now).
+3. **Signed-in pages**: `admin.html` (live map of all buses; add captains and parents, link each parent to a bus, turn people on/off), `captain.html` (start/end a trip and share live location), `parent.html` (live map of the linked bus only).
 
 ## Accounts
 
@@ -28,6 +28,23 @@ Each person has a Firebase Authentication login and a Firestore record `users/{u
 7. **Add a school admin**: in *Authentication > Users > Add user*, enter the admin's email and a password, then copy the new user's **User UID**. In Firestore create collection `users`, document ID = that UID, with fields `role` = `admin`, `name` (string), `loginId` = the email, `schoolCode` = the school code in capitals, `active` = `true`.
 
 Name matching ignores upper/lower case and extra spaces. Codes are always uppercased.
+
+## Live bus tracking
+
+- The captain taps **Start trip** on `captain.html`. While the trip runs the phone sends its position at most every 10 s (only if the bus moved 15 m or more) plus a heartbeat every 30 s, and adds a point to the drawn route every 25 m. **End trip** stops sharing. The page keeps the screen awake; if the captain locks the phone or leaves the page, viewers see "Signal lost" (a website can't track with the screen off; a screen-off Android app is planned).
+- Live data lives in **Firebase Realtime Database** (cheaper than Firestore for frequent updates watched by many parents):
+  - `schools/{CODE}/live/{captainUid}`: `lat`, `lng`, `acc`, `speed`, `heading`, `ts`, `onTrip`, `online`, `name`, `bus`
+  - `schools/{CODE}/trail/{captainUid}/{id}`: `lat`, `lng`, `t` (current trip's route, cleared at each Start trip)
+- Who may see what is enforced by `database.rules.json`. Realtime Database rules can't read Firestore, so the Admin console mirrors access there automatically: `schools/{CODE}/captains/{uid} = true` (may share location) and `schools/{CODE}/parents/{uid} = captainUid` (may see that bus). Only `schools/{CODE}/admins/{uid} = true` is added by the owner by hand.
+- In Firestore, a captain's record may have `busNo`; a parent's record has `captainUid` and `captainName`, set from the Admin console.
+- Maps use Leaflet with OpenStreetMap tiles (no API key).
+
+### Live tracking setup (once)
+
+1. *Build > Realtime Database > Create Database*, location **Singapore (asia-southeast1)**, start in **locked mode**. Check the URL shown at the top of the *Data* tab matches `databaseURL` in `js/firebase-config.js`.
+2. *Rules* tab: paste `database.rules.json` and **Publish**.
+3. For each school admin, in the *Data* tab add `schools` > `{CODE}` > `admins` > `{admin's User UID}` with value `true` (boolean).
+4. The admin opens the Admin console once; this switches tracking on for every captain and parent link of that school.
 
 ## Run locally
 

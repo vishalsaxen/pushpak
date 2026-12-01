@@ -6,6 +6,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="anonymous" />
   <link rel="stylesheet" href="css/app.css" />
   <title>Pushpak – Captain</title>
 </head>
@@ -20,15 +21,44 @@
       <button id="logout" type="button" class="ghost-btn">Log out</button>
     </header>
     <main class="sheet">
-      <h1 class="title">Welcome, <span id="person-name"></span></h1>
-      <p class="sub">Signed in as Captain · <span id="person-login"></span></p>
-      <div class="panel"><p>Your route tools will appear here: start a trip, mark stops and share live location.</p><p class="muted">Coming next.</p></div>
+      <div>
+        <h1 class="title">Welcome, <span id="person-name"></span></h1>
+        <p class="sub">Signed in as Captain · <span id="person-login"></span><span id="person-bus"></span></p>
+      </div>
+
+      <section class="panel trip-panel">
+        <div class="trip-status">
+          <span id="trip-dot" class="status-dot idle"></span>
+          <div>
+            <strong id="trip-title">Not on a trip</strong>
+            <span id="trip-detail" class="muted">Tap Start trip when the bus leaves.</span>
+          </div>
+        </div>
+        <button id="trip-btn" type="button" class="cta" disabled>Start trip</button>
+        <p id="trip-message" class="message" role="status" aria-live="polite"></p>
+        <dl class="stats">
+          <div><dt>Last sent</dt><dd id="stat-sent">–</dd></div>
+          <div><dt>Speed</dt><dd id="stat-speed">–</dd></div>
+          <div><dt>GPS accuracy</dt><dd id="stat-acc">–</dd></div>
+        </dl>
+      </section>
+
+      <div id="map" class="map map-small" aria-label="Your bus on the map"></div>
+
+      <section class="panel tips">
+        <h2>Keep tracking working</h2>
+        <ul>
+          <li>Keep this page open on the screen for the whole trip. The screen stays on by itself.</li>
+          <li>Mount the phone in a holder and keep it on the charger.</li>
+          <li>If you switch to another app or lock the phone, parents and the admin see "Signal lost" until you come back.</li>
+          <li>Tap <strong>End trip</strong> when the last child is dropped. Nobody can see your location after that.</li>
+        </ul>
+      </section>
+
       <p class="copyright">Pushpak &copy; 2027&ndash;2028</p>
     </main>
   </div>
-  <script type="module">
-    import { initHome } from "./js/home.js";
-    initHome("captain");
-  </script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous"></script>
+  <script type="module" src="js/captain.js"></script>
 </body>
 </html>

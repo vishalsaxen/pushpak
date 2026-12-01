@@ -1,0 +1,64 @@
+{
+  "rules": {
+    "schools": {
+      "$code": {
+        "admins": {
+          "$uid": {
+            ".read": "auth != null && auth.uid === $uid",
+            ".write": false
+          }
+        },
+        "captains": {
+          ".read": "auth != null && root.child('schools').child($code).child('admins').child(auth.uid).val() === true",
+          "$uid": {
+            ".read": "auth != null && auth.uid === $uid",
+            ".write": "auth != null && root.child('schools').child($code).child('admins').child(auth.uid).val() === true",
+            ".validate": "newData.isBoolean()"
+          }
+        },
+        "parents": {
+          ".read": "auth != null && root.child('schools').child($code).child('admins').child(auth.uid).val() === true",
+          "$uid": {
+            ".read": "auth != null && auth.uid === $uid",
+            ".write": "auth != null && root.child('schools').child($code).child('admins').child(auth.uid).val() === true",
+            ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 128"
+          }
+        },
+        "live": {
+          ".read": "auth != null && root.child('schools').child($code).child('admins').child(auth.uid).val() === true",
+          "$cap": {
+            ".read": "auth != null && (auth.uid === $cap || root.child('schools').child($code).child('parents').child(auth.uid).val() === $cap)",
+            ".write": "auth != null && auth.uid === $cap && root.child('schools').child($code).child('captains').child($cap).val() === true",
+            ".validate": "newData.hasChildren(['onTrip', 'ts'])",
+            "lat": { ".validate": "newData.isNumber() && newData.val() >= -90 && newData.val() <= 90" },
+            "lng": { ".validate": "newData.isNumber() && newData.val() >= -180 && newData.val() <= 180" },
+            "acc": { ".validate": "newData.isNumber() && newData.val() >= 0" },
+            "speed": { ".validate": "newData.isNumber() && newData.val() >= 0" },
+            "heading": { ".validate": "newData.isNumber()" },
+            "ts": { ".validate": "newData.isNumber() && newData.val() <= now + 60000" },
+            "tripStart": { ".validate": "newData.isNumber() && newData.val() <= now + 60000" },
+            "onTrip": { ".validate": "newData.isBoolean()" },
+            "online": { ".validate": "newData.isBoolean()" },
+            "name": { ".validate": "newData.isString() && newData.val().length <= 80" },
+            "bus": { ".validate": "newData.isString() && newData.val().length <= 40" },
+            "$other": { ".validate": false }
+          }
+        },
+        "trail": {
+          ".read": "auth != null && root.child('schools').child($code).child('admins').child(auth.uid).val() === true",
+          "$cap": {
+            ".read": "auth != null && (auth.uid === $cap || root.child('schools').child($code).child('parents').child(auth.uid).val() === $cap)",
+            ".write": "auth != null && auth.uid === $cap && root.child('schools').child($code).child('captains').child($cap).val() === true",
+            "$point": {
+              ".validate": "newData.hasChildren(['lat', 'lng', 't'])",
+              "lat": { ".validate": "newData.isNumber() && newData.val() >= -90 && newData.val() <= 90" },
+              "lng": { ".validate": "newData.isNumber() && newData.val() >= -180 && newData.val() <= 180" },
+              "t": { ".validate": "newData.isNumber() && newData.val() <= now + 60000" },
+              "$other": { ".validate": false }
+            }
+          }
+        }
+      }
+    }
+  }
+}
