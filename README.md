@@ -9,7 +9,7 @@ Multi-school web app, hosted on GitHub Pages, backed by Firebase (project `pushp
 
 ## Setup
 
-1. **Firebase config**: in the Firebase console open *Project settings > General > Your apps*, add a Web app if there isn't one, and copy its config into `js/firebase-config.js`.
+1. **Firebase config**: already set in `js/firebase-config.js` (from Firebase console > Project settings > Your apps).
 2. **Firestore**: create a Firestore database (*Build > Firestore Database*), then paste `firestore.rules` into the *Rules* tab and publish.
 3. **Add a school**: in Firestore create collection `schools`, and add a document whose **Document ID is the school code in UPPERCASE** (e.g. `SPS001`) with fields:
    - `name` (string): e.g. `Sunrise Public School`

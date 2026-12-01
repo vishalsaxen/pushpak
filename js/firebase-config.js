@@ -1,12 +1,11 @@
 // Firebase web app config for project "pushpak-a24d8".
-// Get these values from: Firebase console > Project settings > General >
-// "Your apps" > Web app > SDK setup and configuration > Config.
 // These values are not secrets; access is controlled by Firestore security rules.
 export const firebaseConfig = {
-  apiKey: "REPLACE_WITH_API_KEY",
+  apiKey: "AIzaSyCqYPibHsOUSGe6bNMdxEkewkJoGJgdLKY",
   authDomain: "pushpak-a24d8.firebaseapp.com",
   projectId: "pushpak-a24d8",
-  storageBucket: "pushpak-a24d8.appspot.com",
-  messagingSenderId: "REPLACE_WITH_SENDER_ID",
-  appId: "REPLACE_WITH_APP_ID",
+  storageBucket: "pushpak-a24d8.firebasestorage.app",
+  messagingSenderId: "791164561594",
+  appId: "1:791164561594:web:7b178da3efd41f8c47fa83",
+  measurementId: "G-P9SYLK7FME",
 };
