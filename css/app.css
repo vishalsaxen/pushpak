@@ -110,3 +110,25 @@ body { background: var(--navy); font-family: "Manrope", system-ui, sans-serif; c
 }
 .bus-pin.stale { background: #FFCC80; border-color: #E65100; }
 .bus-pin.idle { background: #fff; border-color: #9AA6BF; color: #6B7A99; }
+
+/* ---- Trip alerts ---- */
+.alerts-btn {
+  height: 44px; border-radius: 22px; border: 2px dashed var(--navy); background: #FFF6DB; color: var(--navy);
+  font: inherit; font-size: 14px; font-weight: 800; cursor: pointer; padding: 0 14px;
+}
+.alerts-on { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.alerts-label { font-size: 14px; font-weight: 800; color: var(--success); flex: 1; }
+.alerts-label::before { content: "🔔 "; }
+.link-btn { border: 0; background: none; color: var(--link); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; text-decoration: underline; padding: 0; }
+.trip-toast {
+  margin: 0; padding: 12px 14px; border-radius: 14px; background: #E8F5E9; border: 2px solid var(--success);
+  color: #1B5E20; font-weight: 800; font-size: 14px; animation: pulse-green 1.2s ease-in-out 3;
+}
+.trip-toast::before { content: "🟢 "; }
+.bus-row.live { background: #F1F8F1; border-radius: 12px; padding-left: 8px; padding-right: 8px; }
+.bus-row.live .status-dot { animation: pulse-green 1.6s ease-in-out infinite; }
+.trip-panel.just-started { animation: pulse-green 1.2s ease-in-out 4; }
+@keyframes pulse-green {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(46, 125, 50, 0.45); }
+  50% { box-shadow: 0 0 0 10px rgba(46, 125, 50, 0); }
+}

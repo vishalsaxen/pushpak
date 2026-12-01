@@ -39,6 +39,8 @@ Name matching ignores upper/lower case and extra spaces. Codes are always upperc
 - In Firestore, a captain's record may have `busNo`; a parent's record has `captainUid` and `captainName`, set from the Admin console.
 - Maps use Leaflet with Esri World Street Map tiles (English place names, no API key).
 
+- **Trip start alerts** (`js/alerts.js`, `sw.js`): when a captain taps Start trip, linked parents and the admin get an engine-start sound, a phone notification and a vibration, and the admin sees a green "started a trip" banner. Each person taps **Turn on trip alerts** once per phone (phones only allow sound after a tap, and notifications need permission). These alerts work while the Pushpak page is open; alerts with the page closed need Firebase Cloud Messaging and a Cloud Function (Blaze plan).
+
 ### Live tracking setup (once)
 
 1. *Build > Realtime Database > Create Database*, location **Singapore (asia-southeast1)**, start in **locked mode**. Check the URL shown at the top of the *Data* tab matches `databaseURL` in `js/firebase-config.js`.
