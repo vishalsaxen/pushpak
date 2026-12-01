@@ -1,18 +1,49 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Schools are created by the admin in the Firebase console.
+
+    function signedIn() {
+      return request.auth != null;
+    }
+    function myProfilePath() {
+      return /databases/$(database)/documents/users/$(request.auth.uid);
+    }
+    // True when the signed-in person is an active admin of the given school.
+    function isAdminOf(code) {
+      return signedIn()
+        && exists(myProfilePath())
+        && get(myProfilePath()).data.role == 'admin'
+        && get(myProfilePath()).data.active == true
+        && get(myProfilePath()).data.schoolCode == code;
+    }
+
+    // Schools are created by the owner in the Firebase console.
     // Anyone may look up ONE school by its exact code (get),
     // but nobody can list all schools (that would reveal every code) or write from the app.
     match /schools/{code} {
       allow get: if true;
       allow list, write: if false;
     }
-    // Public list of school names for the type-ahead on the first page.
-    // Holds names only, never codes.
+
+    // Public list of school names for the type-ahead on the first page. Names only, never codes.
     match /directory/schools {
       allow get: if true;
       allow write: if false;
+    }
+
+    // One record per person: role (admin / captain / parent), name, loginId, schoolCode, active.
+    // Admin records are created by the owner in the Firebase console.
+    // A school's admin can add, see and turn on/off the captains and parents of their own school.
+    match /users/{uid} {
+      allow get: if signedIn() && (request.auth.uid == uid || isAdminOf(resource.data.schoolCode));
+      allow list: if isAdminOf(resource.data.schoolCode);
+      allow create: if isAdminOf(request.resource.data.schoolCode)
+        && request.resource.data.role in ['captain', 'parent'];
+      allow update: if isAdminOf(resource.data.schoolCode)
+        && resource.data.role in ['captain', 'parent']
+        && request.resource.data.role == resource.data.role
+        && request.resource.data.schoolCode == resource.data.schoolCode;
+      allow delete: if false;
     }
   }
 }

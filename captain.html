@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/app.css" />
+  <title>Pushpak – Captain</title>
+</head>
+<body>
+  <div class="screen" hidden>
+    <header class="top">
+      <img src="img/logo.png" alt="" class="top-logo" />
+      <div class="top-text">
+        <div class="top-title">Pushpak</div>
+        <div class="top-school" id="top-school"></div>
+      </div>
+      <button id="logout" type="button" class="ghost-btn">Log out</button>
+    </header>
+    <main class="sheet">
+      <h1 class="title">Welcome, <span id="person-name"></span></h1>
+      <p class="sub">Signed in as Captain · <span id="person-login"></span></p>
+      <div class="panel"><p>Your route tools will appear here: start a trip, mark stops and share live location.</p><p class="muted">Coming next.</p></div>
+      <p class="copyright">Pushpak &copy; 2027&ndash;2028</p>
+    </main>
+  </div>
+  <script type="module">
+    import { initHome } from "./js/home.js";
+    initHome("captain");
+  </script>
+</body>
+</html>

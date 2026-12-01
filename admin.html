@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/app.css" />
+  <title>Pushpak – Admin</title>
+</head>
+<body>
+  <div class="screen" hidden>
+    <header class="top">
+      <img src="img/logo.png" alt="" class="top-logo" />
+      <div class="top-text">
+        <div class="top-title">Pushpak</div>
+        <div class="top-school" id="top-school"></div>
+      </div>
+      <button id="logout" type="button" class="ghost-btn">Log out</button>
+    </header>
+    <main class="sheet">
+      <div>
+        <h1 class="title">Admin console</h1>
+        <p class="sub">Hello <span id="person-name"></span>. Add the captains and parents of your school.</p>
+      </div>
+
+      <section class="panel">
+        <h2>Add a person</h2>
+        <div class="tabs" role="tablist" aria-label="Person type">
+          <button type="button" role="tab" data-role="captain" aria-selected="true">Captain</button>
+          <button type="button" role="tab" data-role="parent" aria-selected="false">Parent</button>
+        </div>
+        <form id="add-form" class="fields" novalidate>
+          <div class="field">
+            <label for="add-name">Full name</label>
+            <input id="add-name" type="text" autocomplete="off" placeholder="e.g. Ramesh Kumar" required />
+          </div>
+          <div class="field">
+            <label id="add-id-label" for="add-id"></label>
+            <input id="add-id" autocomplete="off" required />
+          </div>
+          <div class="field">
+            <label id="add-secret-label" for="add-secret"></label>
+            <input id="add-secret" type="text" autocomplete="off" required />
+            <small id="add-secret-hint" class="hint"></small>
+          </div>
+          <button id="add-btn" type="submit" class="cta">Add</button>
+          <p id="add-message" class="message" role="status" aria-live="polite"></p>
+        </form>
+      </section>
+
+      <section class="panel">
+        <h2>People at your school</h2>
+        <p id="people-empty" class="muted">No captains or parents yet.</p>
+        <ul id="people" class="people"></ul>
+      </section>
+
+      <p class="copyright">Pushpak &copy; 2027&ndash;2028</p>
+    </main>
+  </div>
+  <script type="module" src="js/admin.js"></script>
+</body>
+</html>
