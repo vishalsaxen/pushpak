@@ -6,13 +6,12 @@
   <title>Pushpak – Select your school</title>
   <link rel="stylesheet" href="css/styles.css" />
 </head>
-<body class="page">
-  <header class="site-header">
-    <img src="img/logo.png" alt="Pushpak" class="logo" />
-  </header>
-
+<body>
   <main class="card">
-    <h1 class="brand">Pushpak</h1>
+    <div class="brand-row">
+      <img src="img/logo.png" alt="" class="logo" />
+      <h1 class="brand">Pushpak</h1>
+    </div>
     <p class="subtitle">Enter your school details to continue</p>
 
     <form id="school-form" novalidate>
@@ -25,9 +24,8 @@
       <button id="submit-btn" type="submit">Continue</button>
       <p id="message" class="message" role="status" aria-live="polite"></p>
     </form>
+    <p class="copyright">Pushpak &copy; 2027&ndash;2028</p>
   </main>
-
-  <footer class="site-footer">Pushpak &copy; 2027&ndash;2028</footer>
   <script type="module" src="js/school-entry.js"></script>
 </body>
 </html>
