@@ -1,7 +1,7 @@
 // Shared helpers for live bus tracking (captain, admin and parent pages).
 // Live positions are stored in Realtime Database under schools/{CODE}/live/{captainUid}
 // and the current trip's path under schools/{CODE}/trail/{captainUid}.
-// Maps use Leaflet (window.L, loaded by the page) with CARTO Voyager tiles (OpenStreetMap data, English labels).
+// Maps use Leaflet (window.L, loaded by the page) with Esri World Street Map tiles (English labels, no key).
 
 export const STALE_MS = 90 * 1000; // no update for 90 s while on a trip = "signal lost"
 
@@ -15,13 +15,11 @@ const INDIA_BOUNDS = [[7, 68], [35, 97]];
 export function createMap(elementId) {
   const map = L.map(elementId, { zoomControl: true, attributionControl: true });
   map.fitBounds(INDIA_BOUNDS);
-  // CARTO Voyager tiles (OpenStreetMap data) show place names in English,
-  // unlike the standard OpenStreetMap tiles, which use the local script.
-  L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png", {
+  // Esri World Street Map tiles: English place names and no API key needed.
+  // (CARTO tiles now demand a key, and standard OpenStreetMap tiles use the local script.)
+  L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}", {
     maxZoom: 19,
-    subdomains: "abcd",
-    attribution:
-      '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>',
+    attribution: "Tiles &copy; Esri &mdash; Esri, HERE, Garmin, &copy; OpenStreetMap contributors, and the GIS user community",
   }).addTo(map);
   // Keep the map correctly sized and centred if the page layout shifts after it is drawn.
   new ResizeObserver(() => map.invalidateSize()).observe(document.getElementById(elementId));
