@@ -26,17 +26,15 @@ export function createMap(elementId) {
   return map;
 }
 
-const BUS_SVG =
-  '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M4 16c0 .88.39 1.67 1 2.22V20a1 1 0 0 0 1 1h1a1 1 0 0 0 1-1v-1h8v1a1 1 0 0 0 1 1h1a1 1 0 0 0 1-1v-1.78c.61-.55 1-1.34 1-2.22V6c0-3.5-3.58-4-8-4s-8 .5-8 4v10Zm3.5 1a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3Zm9 0a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3ZM18 11H6V6h12v5Z"/></svg>';
-
-// A round bus marker. state: "live" | "stale" | "idle".
+// The Pushpak bus mascot (img/bus.svg) with a small status dot. state: "live" | "stale" | "idle".
 export function busIcon(state) {
   return L.divIcon({
     className: "",
-    html: `<div class="bus-pin ${state}">${BUS_SVG}</div>`,
-    iconSize: [34, 34],
-    iconAnchor: [17, 17],
-    popupAnchor: [0, -18],
+    html: `<div class="bus-marker ${state}"><img src="img/bus.svg" alt="" draggable="false" /><span class="bus-badge"></span></div>`,
+    iconSize: [76, 55],
+    iconAnchor: [38, 49],
+    popupAnchor: [0, -44],
+    tooltipAnchor: [0, -44],
   });
 }
 

@@ -104,12 +104,18 @@ body { background: var(--navy); font-family: "Manrope", system-ui, sans-serif; c
 .center-btn { align-self: center; }
 .buses li { gap: 10px; }
 .bus-row.selected strong { color: var(--link); }
-.bus-pin {
-  width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center;
-  background: var(--yellow); color: var(--navy); border: 3px solid var(--navy); box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+.bus-marker { position: relative; width: 76px; height: 55px; }
+.bus-marker img { width: 76px; height: 55px; display: block; filter: drop-shadow(0 3px 3px rgba(0, 0, 0, 0.35)); user-select: none; }
+.bus-marker.live img { animation: bus-bob 1.4s ease-in-out infinite; }
+.bus-marker.stale img { filter: grayscale(0.6) drop-shadow(0 3px 3px rgba(0, 0, 0, 0.35)); }
+.bus-marker.idle img { filter: grayscale(1) drop-shadow(0 2px 2px rgba(0, 0, 0, 0.25)); opacity: 0.75; }
+.bus-badge {
+  position: absolute; right: 10px; top: 6px; width: 12px; height: 12px; border-radius: 50%;
+  border: 2px solid #fff; background: #9AA6BF;
 }
-.bus-pin.stale { background: #FFCC80; border-color: #E65100; }
-.bus-pin.idle { background: #fff; border-color: #9AA6BF; color: #6B7A99; }
+.bus-marker.live .bus-badge { background: var(--success); }
+.bus-marker.stale .bus-badge { background: #E65100; }
+@keyframes bus-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2px); } }
 
 /* ---- Trip alerts ---- */
 .alerts-btn {
