@@ -60,27 +60,21 @@ button.secondary { background: transparent; color: var(--primary); border: 1px s
 .message.success { color: var(--success); }
 .placeholder { text-align: center; color: var(--muted); }
 
-/* Page with logo header and copyright footer */
-body.page {
+/* Logo beside the title, copyright under the form */
+.brand-row {
   display: flex;
-  flex-direction: column;
   align-items: center;
-  padding: 0 16px;
-}
-body.page .card { margin: auto 0; }
-.site-header {
-  align-self: stretch;
-  padding: 12px 0;
+  justify-content: center;
+  gap: 12px;
 }
 .logo {
-  display: block;
-  height: 72px;
+  height: 64px;
   width: auto;
 }
-.site-footer {
-  padding: 16px 0;
+.copyright {
+  margin: 8px 0 0;
+  text-align: center;
   color: var(--muted);
   font-size: 0.875rem;
-  text-align: center;
 }
 #school-code::placeholder { text-transform: none; }
