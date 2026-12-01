@@ -59,3 +59,28 @@ button.secondary { background: transparent; color: var(--primary); border: 1px s
 .message.error { color: var(--error); }
 .message.success { color: var(--success); }
 .placeholder { text-align: center; color: var(--muted); }
+
+/* Page with logo header and copyright footer */
+body.page {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0 16px;
+}
+body.page .card { margin: auto 0; }
+.site-header {
+  align-self: stretch;
+  padding: 12px 0;
+}
+.logo {
+  display: block;
+  height: 72px;
+  width: auto;
+}
+.site-footer {
+  padding: 16px 0;
+  color: var(--muted);
+  font-size: 0.875rem;
+  text-align: center;
+}
+#school-code::placeholder { text-transform: none; }
