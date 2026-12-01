@@ -139,3 +139,5 @@ body {
   font-size: 13px;
   color: var(--muted);
 }
+.cta:disabled { opacity: 0.6; cursor: wait; }
+.message.success { color: #2E7D32; }
