@@ -9,12 +9,17 @@ service cloud.firestore {
       return /databases/$(database)/documents/users/$(request.auth.uid);
     }
     // True when the signed-in person is an active admin of the given school.
+    // Admin records are typed by hand, so capitals and spaces in role / schoolCode
+    // and "true" typed as text are forgiven.
     function isAdminOf(code) {
       return signedIn()
         && exists(myProfilePath())
-        && get(myProfilePath()).data.role == 'admin'
-        && get(myProfilePath()).data.active == true
-        && get(myProfilePath()).data.schoolCode == code;
+        && isAdminRecord(get(myProfilePath()).data, code);
+    }
+    function isAdminRecord(me, code) {
+      return string(me.role).trim().lower() == 'admin'
+        && (me.active == true || string(me.active).trim().lower() == 'true')
+        && string(me.schoolCode).trim().upper() == code;
     }
 
     // Schools are created by the owner in the Firebase console.

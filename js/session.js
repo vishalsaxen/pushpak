@@ -6,7 +6,17 @@ import { getSchool } from "./school.js";
 // Reads the signed-in person's record from users/{uid}.
 export async function loadProfile(uid) {
   const snap = await getDoc(doc(db, "users", uid));
-  return snap.exists() ? { uid, ...snap.data() } : null;
+  if (!snap.exists()) return null;
+  const data = snap.data();
+  // Records are typed by hand in the Firebase console, so forgive capitals, spaces
+  // and "true" typed as text.
+  return {
+    uid,
+    ...data,
+    role: String(data.role || "").trim().toLowerCase(),
+    schoolCode: String(data.schoolCode || "").trim().toUpperCase(),
+    active: data.active !== false && String(data.active).trim().toLowerCase() !== "false",
+  };
 }
 
 // Makes sure someone with this role, at the selected school, is signed in.
