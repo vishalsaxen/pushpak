@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Pushpak – Select your school</title>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <main class="card">
+    <h1 class="brand">Pushpak</h1>
+    <p class="subtitle">Enter your school details to continue</p>
+
+    <form id="school-form" novalidate>
+      <label for="school-name">School Name</label>
+      <input id="school-name" name="schoolName" type="text" autocomplete="organization" placeholder="e.g. Sunrise Public School" required />
+
+      <label for="school-code">School Code</label>
+      <input id="school-code" name="schoolCode" type="text" autocomplete="off" autocapitalize="characters" placeholder="e.g. SPS001" required />
+
+      <button id="submit-btn" type="submit">Continue</button>
+      <p id="message" class="message" role="status" aria-live="polite"></p>
+    </form>
+  </main>
+  <script type="module" src="js/school-entry.js"></script>
+</body>
+</html>
