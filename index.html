@@ -16,7 +16,11 @@
 
     <form id="school-form" novalidate>
       <label for="school-name">School Name</label>
-      <input id="school-name" name="schoolName" type="text" autocomplete="organization" placeholder="e.g. Sunrise Public School" required />
+      <div class="suggest-wrap">
+        <input id="school-name" name="schoolName" type="text" autocomplete="off" placeholder="Start typing your school name" required
+          role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="school-suggestions" />
+        <ul id="school-suggestions" class="suggestions" role="listbox" hidden></ul>
+      </div>
 
       <label for="school-code">School Code</label>
       <input id="school-code" name="schoolCode" type="text" autocomplete="off" autocapitalize="characters" placeholder="e.g. SPS001" required />

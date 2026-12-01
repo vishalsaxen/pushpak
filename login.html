@@ -4,15 +4,68 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Pushpak – Login</title>
-  <link rel="stylesheet" href="css/styles.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/login.css" />
 </head>
 <body>
-  <main class="card">
-    <h1 class="brand">Pushpak</h1>
-    <p class="subtitle"><strong id="school-name"></strong> (<span id="school-code"></span>)</p>
-    <p class="placeholder">Login page coming next.</p>
-    <button id="change-school" type="button" class="secondary">Change school</button>
-  </main>
+  <div class="screen">
+    <header class="top">
+      <img src="img/logo.png" alt="" class="top-logo" />
+      <div class="top-text">
+        <div class="top-title">Pushpak</div>
+        <div class="top-school"><span id="school-name"></span> <span class="top-code">(<span id="school-code"></span>)</span></div>
+      </div>
+      <button id="change-school" type="button" class="change-btn">Change</button>
+    </header>
+
+    <svg class="scene" viewBox="0 0 390 150" role="img" aria-label="Yellow school bus driving on a road">
+      <rect width="390" height="150" fill="#0F1E3D"/>
+      <circle cx="324" cy="34" r="16" fill="#F5A800" opacity="0.9"/>
+      <path d="M0 90 V62 h28 v-18 h24 v24 h20 v-34 h26 v44 h22 v-22 h30 v38 h26 v-28 h24 v-26 h26 v54 h34 v-30 h30 v34 H390 V90z" fill="#1A2D55"/>
+      <rect y="96" width="390" height="10" fill="#2E4780"/>
+      <rect y="106" width="390" height="44" fill="#0A1530"/>
+      <path d="M0 132 H390" stroke="#fff" stroke-width="3" stroke-dasharray="22 16" opacity="0.6"/>
+      <g transform="translate(130 56)">
+        <rect x="2" y="6" width="116" height="38" rx="9" fill="#F5A800"/>
+        <rect x="10" y="12" width="15" height="14" rx="2" fill="#0F1E3D"/><rect x="29" y="12" width="15" height="14" rx="2" fill="#0F1E3D"/><rect x="48" y="12" width="15" height="14" rx="2" fill="#0F1E3D"/><rect x="67" y="12" width="15" height="14" rx="2" fill="#0F1E3D"/><rect x="88" y="12" width="22" height="14" rx="3" fill="#0F1E3D"/>
+        <rect x="2" y="31" width="116" height="4" fill="#0F1E3D"/>
+        <rect x="112" y="34" width="8" height="6" rx="2" fill="#fff"/>
+        <circle cx="30" cy="46" r="10" fill="#050B1A"/><circle cx="30" cy="46" r="4.5" fill="#B8C3DB"/>
+        <circle cx="92" cy="46" r="10" fill="#050B1A"/><circle cx="92" cy="46" r="4.5" fill="#B8C3DB"/>
+      </g>
+    </svg>
+
+    <main class="sheet">
+      <div class="tabs" role="tablist" aria-label="Login as">
+        <button type="button" role="tab" data-role="parent">Parents</button>
+        <button type="button" role="tab" data-role="captain">Captain</button>
+        <button type="button" role="tab" data-role="admin">Admin</button>
+      </div>
+
+      <div>
+        <h1 id="login-title" class="title"></h1>
+        <p id="login-sub" class="sub"></p>
+      </div>
+
+      <form id="login-form" class="fields" novalidate>
+        <div class="field">
+          <label id="label-1" for="field-1"></label>
+          <input id="field-1" required />
+        </div>
+        <div class="field">
+          <label id="label-2" for="field-2"></label>
+          <input id="field-2" required />
+        </div>
+        <button id="login-btn" type="submit" class="cta"></button>
+        <p id="login-message" class="message" role="status" aria-live="polite"></p>
+      </form>
+
+      <a id="login-help" href="#" class="help"></a>
+      <p class="copyright">Pushpak &copy; 2027&ndash;2028</p>
+    </main>
+  </div>
   <script type="module" src="js/login.js"></script>
 </body>
 </html>

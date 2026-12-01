@@ -58,7 +58,7 @@ button.secondary { background: transparent; color: var(--primary); border: 1px s
 .message { min-height: 1.25em; margin: 16px 0 0; text-align: center; }
 .message.error { color: var(--error); }
 .message.success { color: var(--success); }
-.placeholder { text-align: center; color: var(--muted); }
+
 
 /* Logo beside the title, copyright under the form */
 .brand-row {
@@ -78,3 +78,26 @@ button.secondary { background: transparent; color: var(--primary); border: 1px s
   font-size: 0.875rem;
 }
 #school-code::placeholder { text-transform: none; }
+
+/* School name suggestions */
+.suggest-wrap { position: relative; }
+.suggestions {
+  position: absolute;
+  z-index: 10;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  margin: 0;
+  padding: 4px 0;
+  list-style: none;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  box-shadow: 0 8px 24px rgba(20, 30, 60, 0.12);
+  max-height: 260px;
+  overflow-y: auto;
+}
+.suggestions li { padding: 10px 12px; cursor: pointer; }
+.suggestions li:hover,
+.suggestions li[aria-selected="true"] { background: #eef2fd; }
+.suggestions strong { color: var(--primary); }
