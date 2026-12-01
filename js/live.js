@@ -42,8 +42,8 @@ export function busIcon(state) {
 
 // Works out what a live record means right now.
 export function busState(live, now = Date.now()) {
-  if (!live || typeof live.lat !== "number") return "idle";
-  if (!live.onTrip) return "idle";
+  // A trip counts as live from the moment Start trip is tapped, even before the first GPS fix.
+  if (!live || !live.onTrip) return "idle";
   if (live.online === false || now - (live.ts || 0) > STALE_MS) return "stale";
   return "live";
 }
@@ -62,6 +62,11 @@ export function ago(ts, now = Date.now()) {
   const h = Math.round(m / 60);
   if (h < 24) return `${h} h ago`;
   return new Date(ts).toLocaleDateString();
+}
+
+// "7:42 AM" in the phone's own time zone.
+export function clockTime(ts) {
+  return new Date(ts).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
 }
 
 export function kmh(speed) {

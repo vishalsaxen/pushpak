@@ -1,7 +1,8 @@
 import { ref, onValue } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 import { rtdb } from "./firebase.js";
 import { initHome } from "./home.js";
-import { ago, busIcon, busState, createMap, kmh, schoolPath, trailPoints } from "./live.js";
+import { ago, busIcon, busState, clockTime, createMap, kmh, schoolPath, trailPoints } from "./live.js";
+import { setupAlertsControl, tripAlert } from "./alerts.js";
 
 const { profile, school } = await initHome("parent");
 const el = (id) => document.getElementById(id);
@@ -14,6 +15,37 @@ let live = null;
 let followed = false;
 
 el("stat-captain").textContent = profile.captainName || "–";
+setupAlertsControl(el("alerts"));
+
+// Alert once per trip, when the captain taps Start trip (or within 15 minutes of it, if the page opens later).
+const ALERT_WINDOW_MS = 15 * 60 * 1000;
+const seenKey = `pushpak.tripSeen.${captainUid}`;
+function seenTrip() {
+  try {
+    return Number(localStorage.getItem(seenKey) || 0);
+  } catch {
+    return 0;
+  }
+}
+function markSeen(start) {
+  try {
+    localStorage.setItem(seenKey, String(start));
+  } catch {
+    /* ignore */
+  }
+}
+function checkTripStart() {
+  if (!live || !live.onTrip || !live.tripStart) return;
+  const start = live.tripStart;
+  if (start === seenTrip() || Date.now() - start > ALERT_WINDOW_MS) return;
+  markSeen(start);
+  const busName = live.bus ? `Bus ${live.bus}` : "Your child's bus";
+  const captain = live.name || profile.captainName || "The captain";
+  tripAlert(`${busName} has started`, `${captain} started the trip at ${clockTime(start)}.`, `trip-${captainUid}`);
+  const panel = document.querySelector(".trip-panel");
+  panel.classList.add("just-started");
+  setTimeout(() => panel.classList.remove("just-started"), 20000);
+}
 
 function render() {
   const state = busState(live);
@@ -27,7 +59,9 @@ function render() {
   if (live && live.name) el("stat-captain").textContent = live.name;
   if (state === "live") {
     el("bus-title").textContent = `${busName} is on its way`;
-    el("bus-detail").textContent = "The map updates by itself.";
+    const started = live.tripStart ? `Trip started at ${clockTime(live.tripStart)}. ` : "";
+    el("bus-detail").textContent =
+      typeof live.lat === "number" ? `${started}The map updates by itself.` : `${started}Waiting for the bus's first location…`;
   } else if (state === "stale") {
     el("bus-title").textContent = `${busName} · signal lost`;
     el("bus-detail").textContent = `Last seen ${ago(live.ts)}. It will update when the captain's phone is back online.`;
@@ -70,6 +104,7 @@ if (captainUid) {
   onValue(ref(rtdb, schoolPath(school.code, "live", captainUid)), (snap) => {
     live = snap.val();
     render();
+    checkTripStart();
   }, onError);
   onValue(ref(rtdb, schoolPath(school.code, "trail", captainUid)), (snap) => {
     path.setLatLngs(trailPoints(snap.val()));

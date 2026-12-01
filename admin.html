@@ -28,6 +28,15 @@
 
       <section class="panel">
         <h2>Live buses</h2>
+        <div class="alerts" id="alerts">
+          <button type="button" class="alerts-btn" data-alerts-on>Turn on trip alerts (sound + notification)</button>
+          <div class="alerts-on" data-alerts-status hidden>
+            <span class="alerts-label">Trip alerts on</span>
+            <button type="button" class="small-btn" data-alerts-test>Test sound</button>
+            <button type="button" class="link-btn" data-alerts-off>Turn off</button>
+          </div>
+        </div>
+        <p id="trip-toast" class="trip-toast" role="status" aria-live="polite" hidden></p>
         <p id="live-warning" class="message error" hidden></p>
         <div id="map" class="map" aria-label="Live map of your school's buses"></div>
         <p id="buses-empty" class="muted">No captains yet. Add one below.</p>

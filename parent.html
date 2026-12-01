@@ -36,6 +36,14 @@
           <div><dt>Last update</dt><dd id="stat-updated">–</dd></div>
           <div><dt>Speed</dt><dd id="stat-speed">–</dd></div>
         </dl>
+        <div class="alerts" id="alerts">
+          <button type="button" class="alerts-btn" data-alerts-on>Turn on trip alerts (sound + notification)</button>
+          <div class="alerts-on" data-alerts-status hidden>
+            <span class="alerts-label">Trip alerts on</span>
+            <button type="button" class="small-btn" data-alerts-test>Test sound</button>
+            <button type="button" class="link-btn" data-alerts-off>Turn off</button>
+          </div>
+        </div>
       </section>
       <div id="map" class="map" aria-label="Your child's bus on the map"></div>
       <button id="center-btn" type="button" class="small-btn center-btn" hidden>Show the bus</button>

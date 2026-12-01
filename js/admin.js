@@ -33,7 +33,8 @@ import {
   loginPassword,
   ROLE_LABELS,
 } from "./accounts.js";
-import { ago, busIcon, busState, createMap, kmh, schoolPath, stateLabel, trailPoints } from "./live.js";
+import { ago, busIcon, busState, clockTime, createMap, kmh, schoolPath, stateLabel, trailPoints } from "./live.js";
+import { setupAlertsControl, tripAlert } from "./alerts.js";
 
 const FORM = {
   captain: {
@@ -393,7 +394,7 @@ function renderBuses() {
     const hasPos = live && typeof live.lat === "number";
 
     const li = document.createElement("li");
-    li.className = `bus-row${uid === selected ? " selected" : ""}`;
+    li.className = `bus-row ${state}${uid === selected ? " selected" : ""}`;
     const dot = document.createElement("span");
     dot.className = `status-dot ${state}`;
     const info = document.createElement("div");
@@ -402,7 +403,8 @@ function renderBuses() {
     n.textContent = title;
     const meta = document.createElement("span");
     const speed = state === "live" ? kmh(live.speed) : null;
-    meta.textContent = `${stateLabel(state)}${hasPos ? ` · ${ago(live.ts, now)}` : ""}${speed !== null ? ` · ${speed} km/h` : ""}`;
+    const since = state !== "idle" && live.tripStart ? ` since ${clockTime(live.tripStart)}` : "";
+    meta.textContent = `${stateLabel(state)}${since}${hasPos ? ` · ${ago(live.ts, now)}` : ""}${speed !== null ? ` · ${speed} km/h` : ""}`;
     info.append(n, meta);
     li.append(dot, info);
     if (hasPos) {
@@ -444,10 +446,40 @@ function renderBuses() {
 }
 setInterval(renderBuses, 15000);
 
+// ---- Trip start alerts ---------------------------------------------------
+setupAlertsControl(document.getElementById("alerts"));
+const toast = document.getElementById("trip-toast");
+let toastTimer = null;
+let firstLiveSnapshot = true;
+
+function announceTripStart(uid, live) {
+  const c = captains.find((x) => x.uid === uid) || {};
+  const name = c.name || live.name || "A captain";
+  const bus = c.busNo || live.bus || "";
+  const title = `${bus ? `Bus ${bus}` : name} started a trip`;
+  const body = `${name}${bus ? ` (Bus ${bus})` : ""} tapped Start trip at ${clockTime(live.tripStart)}.`;
+  toast.textContent = body;
+  toast.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => (toast.hidden = true), 30000);
+  tripAlert(title, body, `trip-${uid}`);
+}
+
 onValue(
   dbRef(rtdb, schoolPath(school.code, "live")),
   (snap) => {
-    liveAll = snap.val() || {};
+    const next = snap.val() || {};
+    // Only trips that start while the console is open count as new (not ones already running on load).
+    if (!firstLiveSnapshot) {
+      for (const [uid, live] of Object.entries(next)) {
+        const before = liveAll[uid];
+        if (live && live.onTrip && live.tripStart && (!before || before.tripStart !== live.tripStart)) {
+          announceTripStart(uid, live);
+        }
+      }
+    }
+    firstLiveSnapshot = false;
+    liveAll = next;
     renderBuses();
   },
   noLiveAccess,
