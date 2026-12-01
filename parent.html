@@ -6,6 +6,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="anonymous" />
   <link rel="stylesheet" href="css/app.css" />
   <title>Pushpak – Parent</title>
 </head>
@@ -22,13 +23,26 @@
     <main class="sheet">
       <h1 class="title">Welcome, <span id="person-name"></span></h1>
       <p class="sub">Signed in as Parent · <span id="person-login"></span></p>
-      <div class="panel"><p>Your child's bus will appear here: live location, arrival time and alerts.</p><p class="muted">Coming next.</p></div>
+      <section class="panel trip-panel">
+        <div class="trip-status">
+          <span id="bus-dot" class="status-dot idle"></span>
+          <div>
+            <strong id="bus-title">Loading your bus…</strong>
+            <span id="bus-detail" class="muted"></span>
+          </div>
+        </div>
+        <dl class="stats">
+          <div><dt>Captain</dt><dd id="stat-captain">–</dd></div>
+          <div><dt>Last update</dt><dd id="stat-updated">–</dd></div>
+          <div><dt>Speed</dt><dd id="stat-speed">–</dd></div>
+        </dl>
+      </section>
+      <div id="map" class="map" aria-label="Your child's bus on the map"></div>
+      <button id="center-btn" type="button" class="small-btn center-btn" hidden>Show the bus</button>
       <p class="copyright">Pushpak &copy; 2027&ndash;2028</p>
     </main>
   </div>
-  <script type="module">
-    import { initHome } from "./js/home.js";
-    initHome("parent");
-  </script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous"></script>
+  <script type="module" src="js/parent.js"></script>
 </body>
 </html>
