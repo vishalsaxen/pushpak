@@ -37,7 +37,7 @@ Name matching ignores upper/lower case and extra spaces. Codes are always upperc
   - `schools/{CODE}/trail/{captainUid}/{id}`: `lat`, `lng`, `t` (current trip's route, cleared at each Start trip)
 - Who may see what is enforced by `database.rules.json`. Realtime Database rules can't read Firestore, so the Admin console mirrors access there automatically: `schools/{CODE}/captains/{uid} = true` (may share location) and `schools/{CODE}/parents/{uid} = captainUid` (may see that bus). Only `schools/{CODE}/admins/{uid} = true` is added by the owner by hand.
 - In Firestore, a captain's record may have `busNo`; a parent's record has `captainUid` and `captainName`, set from the Admin console.
-- Maps use Leaflet with CARTO Voyager tiles (OpenStreetMap data, English place names, no API key).
+- Maps use Leaflet with Esri World Street Map tiles (English place names, no API key).
 
 ### Live tracking setup (once)
 
