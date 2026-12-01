@@ -1,7 +1,7 @@
 // Shared helpers for live bus tracking (captain, admin and parent pages).
 // Live positions are stored in Realtime Database under schools/{CODE}/live/{captainUid}
 // and the current trip's path under schools/{CODE}/trail/{captainUid}.
-// Maps use Leaflet (window.L, loaded by the page) with OpenStreetMap tiles.
+// Maps use Leaflet (window.L, loaded by the page) with CARTO Voyager tiles (OpenStreetMap data, English labels).
 
 export const STALE_MS = 90 * 1000; // no update for 90 s while on a trip = "signal lost"
 
@@ -9,16 +9,22 @@ export function schoolPath(code, ...parts) {
   return ["schools", code, ...parts].join("/");
 }
 
-// Default view before any bus position is known: India.
-const DEFAULT_CENTER = [22.5, 79];
-const DEFAULT_ZOOM = 5;
+// Default view before any bus position is known: the whole of India.
+const INDIA_BOUNDS = [[7, 68], [35, 97]];
 
 export function createMap(elementId) {
-  const map = L.map(elementId, { zoomControl: true, attributionControl: true }).setView(DEFAULT_CENTER, DEFAULT_ZOOM);
-  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+  const map = L.map(elementId, { zoomControl: true, attributionControl: true });
+  map.fitBounds(INDIA_BOUNDS);
+  // CARTO Voyager tiles (OpenStreetMap data) show place names in English,
+  // unlike the standard OpenStreetMap tiles, which use the local script.
+  L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png", {
     maxZoom: 19,
-    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+    subdomains: "abcd",
+    attribution:
+      '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>',
   }).addTo(map);
+  // Keep the map correctly sized and centred if the page layout shifts after it is drawn.
+  new ResizeObserver(() => map.invalidateSize()).observe(document.getElementById(elementId));
   return map;
 }
 
