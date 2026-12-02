@@ -1,7 +1,9 @@
 // Shared helpers for live bus tracking (captain, admin and parent pages).
 // Live positions are stored in Realtime Database under schools/{CODE}/live/{captainUid}
 // and the current trip's path under schools/{CODE}/trail/{captainUid}.
-// Maps use Leaflet (window.L, loaded by the page) with Esri World Street Map tiles (English labels, no key).
+// Maps use Leaflet (window.L, loaded by the page). The base map is Google Maps when a key is set in
+// js/maps-config.js, otherwise (or if Google refuses the key) Esri World Street Map tiles (English, no key).
+import { GOOGLE_MAPS_KEY } from "./maps-config.js";
 
 export const STALE_MS = 90 * 1000; // no update for 90 s while on a trip = "signal lost"
 
@@ -12,15 +14,82 @@ export function schoolPath(code, ...parts) {
 // Default view before any bus position is known: the whole of India.
 const INDIA_BOUNDS = [[7, 68], [35, 97]];
 
+const ESRI_URL = "https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}";
+const ESRI_ATTRIBUTION =
+  "Tiles &copy; Esri &mdash; Esri, HERE, Garmin, &copy; OpenStreetMap contributors, and the GIS user community";
+const GOOGLE_MUTANT_JS = "https://cdn.jsdelivr.net/npm/leaflet.gridlayer.googlemutant@0.15.0/dist/Leaflet.GoogleMutant.js";
+const GOOGLE_MUTANT_SRI = "sha384-tmQMXh/NV0c3PxHlGOQbgfFFWAxbwFOrFX2bZsJWHo8qOGE3wnMeU/8GSlQbJk0P";
+
+const maps = []; // { map, esri, google }
+let googleReady = null;
+let googleFailed = false;
+
+function loadScript(src, integrity) {
+  return new Promise((resolve, reject) => {
+    const s = document.createElement("script");
+    s.src = src;
+    s.async = true;
+    if (integrity) {
+      s.integrity = integrity;
+      s.crossOrigin = "anonymous";
+    }
+    s.onload = resolve;
+    s.onerror = reject;
+    document.head.appendChild(s);
+  });
+}
+
+// Loads the Google Maps JavaScript API (English labels, India region) and the Leaflet bridge, once.
+function loadGoogle() {
+  if (!googleReady) {
+    googleReady = new Promise((resolve, reject) => {
+      window.__pushpakGoogleReady = resolve;
+      const params = new URLSearchParams({
+        key: GOOGLE_MAPS_KEY,
+        language: "en",
+        region: "IN",
+        loading: "async",
+        callback: "__pushpakGoogleReady",
+      });
+      loadScript(`https://maps.googleapis.com/maps/api/js?${params}`).catch(reject);
+      setTimeout(() => reject(new Error("Google Maps took too long to load")), 15000);
+    }).then(() => loadScript(GOOGLE_MUTANT_JS, GOOGLE_MUTANT_SRI));
+  }
+  return googleReady;
+}
+
+// Google calls this when the key is wrong, not allowed for this site, or billing is off.
+function useFreeMap() {
+  googleFailed = true;
+  for (const m of maps) {
+    if (!m.map.hasLayer(m.esri)) m.esri.addTo(m.map);
+    if (m.google && m.map.hasLayer(m.google)) m.map.removeLayer(m.google);
+  }
+}
+window.gm_authFailure = () => {
+  console.warn("Google Maps refused the API key; using the free map instead.");
+  useFreeMap();
+};
+
 export function createMap(elementId) {
   const map = L.map(elementId, { zoomControl: true, attributionControl: true });
   map.fitBounds(INDIA_BOUNDS);
-  // Esri World Street Map tiles: English place names and no API key needed.
-  // (CARTO tiles now demand a key, and standard OpenStreetMap tiles use the local script.)
-  L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}", {
-    maxZoom: 19,
-    attribution: "Tiles &copy; Esri &mdash; Esri, HERE, Garmin, &copy; OpenStreetMap contributors, and the GIS user community",
-  }).addTo(map);
+  // The free map shows straight away; Google replaces it once it has loaded.
+  const esri = L.tileLayer(ESRI_URL, { maxZoom: 19, attribution: ESRI_ATTRIBUTION }).addTo(map);
+  const entry = { map, esri, google: null };
+  maps.push(entry);
+  if (GOOGLE_MAPS_KEY && !googleFailed) {
+    loadGoogle()
+      .then(() => {
+        if (googleFailed) return;
+        entry.google = L.gridLayer.googleMutant({ type: "roadmap", maxZoom: 20 }).addTo(map);
+        map.removeLayer(esri);
+      })
+      .catch((err) => {
+        console.warn("Google Maps unavailable; using the free map.", err);
+        useFreeMap();
+      });
+  }
   // Keep the map correctly sized and centred if the page layout shifts after it is drawn.
   new ResizeObserver(() => map.invalidateSize()).observe(document.getElementById(elementId));
   return map;
