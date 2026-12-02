@@ -1,7 +1,20 @@
 import { ref, onValue } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
-import { rtdb } from "./firebase.js";
+import { doc, updateDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { db, rtdb } from "./firebase.js";
 import { initHome } from "./home.js";
-import { ago, busIcon, busState, clockTime, createMap, kmh, schoolPath, trailPoints } from "./live.js";
+import {
+  ago,
+  busIcon,
+  busState,
+  clockTime,
+  createMap,
+  estimateArrival,
+  formatDistance,
+  kmh,
+  schoolPath,
+  stopIcon,
+  trailWithTimes,
+} from "./live.js";
 import { setupAlertsControl, tripAlert } from "./alerts.js";
 
 const { profile, school } = await initHome("parent");
@@ -81,7 +94,9 @@ function render() {
     if (!marker) marker = L.marker(ll).addTo(map);
     marker.setLatLng(ll).setIcon(busIcon(state));
     if (!followed) {
-      map.setView(ll, 15);
+      // First view: show the bus and the child's stop together, if the stop is set.
+      if (stop) map.fitBounds(L.latLngBounds([ll, [stop.lat, stop.lng]]).pad(0.25), { maxZoom: 16 });
+      else map.setView(ll, 15);
       followed = true;
     } else if (state === "live" && !map.getBounds().pad(-0.15).contains(ll)) {
       map.panTo(ll);
@@ -89,7 +104,10 @@ function render() {
     el("center-btn").hidden = false;
   }
 }
-setInterval(render, 10000);
+setInterval(() => {
+  render();
+  renderEta();
+}, 10000);
 
 el("center-btn").addEventListener("click", () => {
   if (live && typeof live.lat === "number") map.setView([live.lat, live.lng], Math.max(map.getZoom(), 15));
@@ -105,9 +123,187 @@ if (captainUid) {
     live = snap.val();
     render();
     checkTripStart();
+    renderEta();
   }, onError);
   onValue(ref(rtdb, schoolPath(school.code, "trail", captainUid)), (snap) => {
-    path.setLatLngs(trailPoints(snap.val()));
+    trail = trailWithTimes(snap.val());
+    path.setLatLngs(trail.map((p) => [p.lat, p.lng]));
+    renderEta();
   }, () => {});
 }
 render();
+
+// ---- Child's stop, arrival time and "bus is near" -------------------------
+const NEAR_M = 1000; // "bus is near" when within 1 km of the stop
+const AT_STOP_M = 150; // the bus is at (or has reached) the stop
+// `var` so these exist (as undefined) if a database update arrives before this part of the file runs.
+var trail = [];
+var stop = profile.stop && typeof profile.stop.lat === "number" ? { lat: profile.stop.lat, lng: profile.stop.lng } : null;
+var stopMarker = null;
+var picking = false;
+var pending = null;
+
+function tripFlag(name) {
+  return `pushpak.${name}.${captainUid}`;
+}
+function flagIsForThisTrip(name) {
+  try {
+    return live && live.tripStart && localStorage.getItem(tripFlag(name)) === String(live.tripStart);
+  } catch {
+    return false;
+  }
+}
+function setTripFlag(name) {
+  try {
+    localStorage.setItem(tripFlag(name), String(live.tripStart));
+  } catch {
+    /* ignore */
+  }
+}
+
+function drawStop(pos, draggable = false) {
+  if (!pos) {
+    if (stopMarker) map.removeLayer(stopMarker);
+    stopMarker = null;
+    return;
+  }
+  if (stopMarker) map.removeLayer(stopMarker);
+  stopMarker = L.marker([pos.lat, pos.lng], { icon: stopIcon(), draggable, zIndexOffset: -100 }).addTo(map);
+  stopMarker.bindTooltip("Your child's stop");
+  if (draggable) {
+    stopMarker.on("dragend", () => {
+      const ll = stopMarker.getLatLng();
+      pending = { lat: ll.lat, lng: ll.lng };
+    });
+  }
+}
+
+function renderStopPanel() {
+  el("stop-actions").hidden = picking;
+  el("stop-picking").hidden = !picking;
+  el("stop-save").disabled = !pending;
+  el("stop-pick").textContent = stop ? "Change on the map" : "Choose on the map";
+  el("stop-text").textContent = stop
+    ? "Saved. You'll see when the bus will reach it, and get a \"bus is near\" alert at 1 km."
+    : "Set the stop to see when the bus will reach it, and to get a \"bus is near\" alert.";
+}
+
+function renderEta() {
+  const etaEl = el("eta");
+  if (!stop || !live || !live.onTrip || typeof live.lat !== "number") {
+    etaEl.hidden = true;
+    return;
+  }
+  const est = estimateArrival(live, stop, trail);
+  if (!est) {
+    etaEl.hidden = true;
+    return;
+  }
+  // Once the bus has been at the stop on this trip, don't count down again.
+  if (est.metres <= AT_STOP_M && !flagIsForThisTrip("reached")) setTripFlag("reached");
+  etaEl.hidden = false;
+  if (flagIsForThisTrip("reached") && est.metres > AT_STOP_M) {
+    etaEl.textContent = "The bus has passed your stop.";
+    etaEl.className = "eta done";
+  } else if (est.metres <= AT_STOP_M) {
+    etaEl.textContent = "The bus is at your stop.";
+    etaEl.className = "eta near";
+  } else {
+    etaEl.textContent = `Bus reaches your stop in about ${est.minutes} min · ${formatDistance(est.metres)} away`;
+    etaEl.className = est.metres <= NEAR_M ? "eta near" : "eta";
+  }
+  if (busState(live) === "stale") etaEl.textContent += " (last known position)";
+  checkNear(est);
+}
+
+function checkNear(est) {
+  if (est.metres > NEAR_M || flagIsForThisTrip("near") || flagIsForThisTrip("reached")) return;
+  setTripFlag("near");
+  const busName = live.bus ? `Bus ${live.bus}` : "The bus";
+  tripAlert(
+    `${busName} is near`,
+    `About ${est.minutes} min away (${formatDistance(est.metres)}). Time to get ready!`,
+    `near-${captainUid}`,
+    "horn",
+  );
+}
+
+async function saveStop(pos) {
+  el("stop-message").textContent = "";
+  el("stop-save").disabled = true;
+  try {
+    await updateDoc(doc(db, "users", profile.uid), {
+      stop: { lat: Math.round(pos.lat * 1e6) / 1e6, lng: Math.round(pos.lng * 1e6) / 1e6, setBy: "parent" },
+    });
+    stop = pos;
+    picking = false;
+    pending = null;
+    map.off("click", onPickClick);
+    drawStop(stop);
+    el("stop-message").className = "message success";
+    el("stop-message").textContent = "Stop saved.";
+    renderEta();
+  } catch (err) {
+    console.error(err);
+    el("stop-message").className = "message error";
+    el("stop-message").textContent =
+      err && err.code === "permission-denied"
+        ? "Saving was refused. The school needs to publish the latest Firestore rules."
+        : "Couldn't save the stop. Please try again.";
+  }
+  renderStopPanel();
+}
+
+function onPickClick(e) {
+  pending = { lat: e.latlng.lat, lng: e.latlng.lng };
+  drawStop(pending, true);
+  renderStopPanel();
+}
+
+function startPicking(pos) {
+  picking = true;
+  pending = pos || null;
+  if (pos) {
+    drawStop(pos, true);
+    map.setView([pos.lat, pos.lng], 17);
+  } else if (stop) {
+    pending = stop;
+    drawStop(stop, true);
+    map.setView([stop.lat, stop.lng], 17);
+  }
+  map.on("click", onPickClick);
+  el("map").scrollIntoView({ behavior: "smooth", block: "center" });
+  renderStopPanel();
+}
+
+el("stop-pick").addEventListener("click", () => startPicking(null));
+el("stop-here").addEventListener("click", () => {
+  if (!("geolocation" in navigator)) return;
+  el("stop-message").className = "message";
+  el("stop-message").textContent = "Finding your location…";
+  navigator.geolocation.getCurrentPosition(
+    (p) => {
+      el("stop-message").textContent = "";
+      startPicking({ lat: p.coords.latitude, lng: p.coords.longitude });
+    },
+    () => {
+      el("stop-message").className = "message error";
+      el("stop-message").textContent = "Couldn't get your location. Choose the stop on the map instead.";
+    },
+    { enableHighAccuracy: true, timeout: 20000 },
+  );
+});
+el("stop-save").addEventListener("click", () => pending && saveStop(pending));
+el("stop-cancel").addEventListener("click", () => {
+  picking = false;
+  pending = null;
+  map.off("click", onPickClick);
+  drawStop(stop);
+  renderStopPanel();
+});
+
+if (!captainUid) el("stop-panel").hidden = true;
+drawStop(stop);
+if (stop && !live) map.setView([stop.lat, stop.lng], 15);
+renderStopPanel();
+renderEta();

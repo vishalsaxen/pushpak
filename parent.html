@@ -31,6 +31,7 @@
             <span id="bus-detail" class="muted"></span>
           </div>
         </div>
+        <p id="eta" class="eta" role="status" aria-live="polite" hidden></p>
         <dl class="stats">
           <div><dt>Captain</dt><dd id="stat-captain">–</dd></div>
           <div><dt>Last update</dt><dd id="stat-updated">–</dd></div>
@@ -47,6 +48,22 @@
       </section>
       <div id="map" class="map" aria-label="Your child's bus on the map"></div>
       <button id="center-btn" type="button" class="small-btn center-btn" hidden>Show the bus</button>
+      <section class="panel" id="stop-panel">
+        <h2>Your child's stop</h2>
+        <p id="stop-text" class="muted">Set the stop to see when the bus will reach it, and to get a "bus is near" alert.</p>
+        <div class="stop-actions" id="stop-actions">
+          <button id="stop-here" type="button" class="small-btn">Use my current location</button>
+          <button id="stop-pick" type="button" class="small-btn">Choose on the map</button>
+        </div>
+        <div class="stop-picking" id="stop-picking" hidden>
+          <p class="muted">Tap the map at the pick-up point (or drag the 🏠), then save.</p>
+          <div class="stop-actions">
+            <button id="stop-save" type="button" class="cta" disabled>Save stop</button>
+            <button id="stop-cancel" type="button" class="link-btn">Cancel</button>
+          </div>
+        </div>
+        <p id="stop-message" class="message" role="status" aria-live="polite"></p>
+      </section>
       <p class="copyright">Pushpak &copy; 2027&ndash;2028</p>
     </main>
   </div>

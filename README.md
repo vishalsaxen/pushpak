@@ -41,6 +41,8 @@ Name matching ignores upper/lower case and extra spaces. Codes are always upperc
 
 - **Trip start alerts** (`js/alerts.js`, `sw.js`): when a captain taps Start trip, linked parents and the admin get an engine-start sound, a phone notification and a vibration, and the admin sees a green "started a trip" banner. Each person taps **Turn on trip alerts** once per phone (phones only allow sound after a tap, and notifications need permission). These alerts work while the Pushpak page is open; alerts with the page closed need Firebase Cloud Messaging and a Cloud Function (Blaze plan).
 
+- **Arrival time and "bus is near"**: each parent's record can hold their child's stop (`stop: {lat, lng, setBy}` on `users/{uid}`), set by the parent ("Use my current location" or "Choose on the map") or by the admin (Set stop on the parent's row). The parent page shows "Bus reaches your stop in about N min", estimated from straight-line distance x 1.35 and the bus's average speed over the last 5 minutes (10-40 km/h), with no paid API. Within 1 km it plays a horn sound and shows a notification, once per trip. Needs the latest `firestore.rules` (parents may change only their own `stop`).
+
 ### Live tracking setup (once)
 
 1. *Build > Realtime Database > Create Database*, location **Singapore (asia-southeast1)**, start in **locked mode**. Check the URL shown at the top of the *Data* tab matches `databaseURL` in `js/firebase-config.js`.
