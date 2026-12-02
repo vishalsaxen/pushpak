@@ -37,7 +37,7 @@ Name matching ignores upper/lower case and extra spaces. Codes are always upperc
   - `schools/{CODE}/trail/{captainUid}/{id}`: `lat`, `lng`, `t` (current trip's route, cleared at each Start trip)
 - Who may see what is enforced by `database.rules.json`. Realtime Database rules can't read Firestore, so the Admin console mirrors access there automatically: `schools/{CODE}/captains/{uid} = true` (may share location) and `schools/{CODE}/parents/{uid} = captainUid` (may see that bus). Only `schools/{CODE}/admins/{uid} = true` is added by the owner by hand.
 - In Firestore, a captain's record may have `busNo`; a parent's record has `captainUid` and `captainName`, set from the Admin console.
-- Maps use Leaflet with Esri World Street Map tiles (English place names, no API key).
+- Maps use Leaflet. The base map is **Google Maps** when a key is set in `js/maps-config.js` (shown through the Google Maps JavaScript API with the GoogleMutant bridge), otherwise, or if Google refuses the key, the free Esri World Street Map (English place names, no key).
 
 - **Trip start alerts** (`js/alerts.js`, `sw.js`): when a captain taps Start trip, linked parents and the admin get an engine-start sound, a phone notification and a vibration, and the admin sees a green "started a trip" banner. Each person taps **Turn on trip alerts** once per phone (phones only allow sound after a tap, and notifications need permission). These alerts work while the Pushpak page is open; alerts with the page closed need Firebase Cloud Messaging and a Cloud Function (Blaze plan).
 
