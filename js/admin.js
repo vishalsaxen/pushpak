@@ -13,6 +13,7 @@ import {
   setDoc,
   updateDoc,
   serverTimestamp,
+  deleteField,
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import {
   ref as dbRef,
@@ -33,7 +34,18 @@ import {
   loginPassword,
   ROLE_LABELS,
 } from "./accounts.js";
-import { ago, busIcon, busState, clockTime, createMap, kmh, schoolPath, stateLabel, trailPoints } from "./live.js";
+import {
+  ago,
+  busIcon,
+  busState,
+  clockTime,
+  createMap,
+  kmh,
+  schoolPath,
+  stateLabel,
+  stopIcon,
+  trailPoints,
+} from "./live.js";
 import { setupAlertsControl, tripAlert } from "./alerts.js";
 
 const FORM = {
@@ -286,6 +298,107 @@ function parentLinkControl(p) {
   return sel;
 }
 
+// "Stop: set / not set" on each parent row, with a small map to set or change it.
+function parentStopControl(p) {
+  const wrap = document.createElement("div");
+  wrap.className = "row-stop";
+  const hasStop = p.stop && typeof p.stop.lat === "number";
+  const label = document.createElement("span");
+  label.textContent = hasStop ? `Stop set${p.stop.setBy === "parent" ? " by parent" : ""}` : "Stop not set";
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.className = "link-btn";
+  btn.textContent = hasStop ? "Change stop" : "Set stop";
+  wrap.append(label, btn);
+  btn.addEventListener("click", () => openStopPicker(wrap, p));
+  return wrap;
+}
+
+let openPicker = null;
+function openStopPicker(wrap, p) {
+  if (openPicker) openPicker.close();
+  const box = document.createElement("div");
+  box.className = "stop-picker";
+  const mapDiv = document.createElement("div");
+  mapDiv.className = "map map-picker";
+  mapDiv.id = `pick-${p.uid}`;
+  const hint = document.createElement("small");
+  hint.className = "hint";
+  hint.textContent = "Tap the map at the child's pick-up point, or drag the 🏠.";
+  const actions = document.createElement("div");
+  actions.className = "stop-actions";
+  const save = document.createElement("button");
+  save.type = "button";
+  save.className = "small-btn";
+  save.textContent = "Save stop";
+  save.disabled = true;
+  const cancel = document.createElement("button");
+  cancel.type = "button";
+  cancel.className = "link-btn";
+  cancel.textContent = "Cancel";
+  actions.append(save, cancel);
+  const hasStop = p.stop && typeof p.stop.lat === "number";
+  if (hasStop) {
+    const clear = document.createElement("button");
+    clear.type = "button";
+    clear.className = "link-btn";
+    clear.textContent = "Remove stop";
+    clear.addEventListener("click", () => store(deleteField()));
+    actions.appendChild(clear);
+  }
+  box.append(mapDiv, hint, actions);
+  // Full width under the person's row, so the map has room on phones.
+  wrap.closest("li").appendChild(box);
+
+  const pickMap = createMap(mapDiv.id);
+  let pos = hasStop ? { lat: p.stop.lat, lng: p.stop.lng } : null;
+  let pin = null;
+  function place(ll) {
+    pos = { lat: ll.lat, lng: ll.lng };
+    if (!pin) {
+      pin = L.marker(ll, { icon: stopIcon(), draggable: true }).addTo(pickMap);
+      pin.on("dragend", () => place(pin.getLatLng()));
+    } else pin.setLatLng(ll);
+    save.disabled = false;
+  }
+  if (pos) {
+    place(pos);
+    save.disabled = true;
+    pickMap.setView([pos.lat, pos.lng], 16);
+  } else {
+    // Start near this parent's bus if it is on the map.
+    const live = p.captainUid && liveAll[p.captainUid];
+    if (live && typeof live.lat === "number") pickMap.setView([live.lat, live.lng], 14);
+  }
+  pickMap.on("click", (e) => place(e.latlng));
+
+  async function store(value) {
+    save.disabled = true;
+    try {
+      await updateDoc(doc(db, "users", p.uid), { stop: value });
+      close();
+      await loadPeople();
+    } catch (err) {
+      console.error(err);
+      hint.textContent =
+        err && err.code === "permission-denied"
+          ? "Saving was refused. Publish the latest Firestore rules first."
+          : "Couldn't save. Please try again.";
+      save.disabled = false;
+    }
+  }
+  save.addEventListener("click", () =>
+    pos && store({ lat: Math.round(pos.lat * 1e6) / 1e6, lng: Math.round(pos.lng * 1e6) / 1e6, setBy: "admin" }),
+  );
+  function close() {
+    pickMap.remove();
+    box.remove();
+    openPicker = null;
+  }
+  cancel.addEventListener("click", close);
+  openPicker = { close };
+}
+
 // An inline bus-number box on each captain row.
 function busNoControl(p) {
   const input = document.createElement("input");
@@ -328,6 +441,7 @@ async function loadPeople() {
     meta.textContent = `${ROLE_LABELS[p.role]} · ${p.loginId || ""}${p.active === false ? " · Off" : ""}`;
     info.append(n, meta);
     info.appendChild(p.role === "parent" ? parentLinkControl(p) : busNoControl(p));
+    if (p.role === "parent") info.appendChild(parentStopControl(p));
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = "small-btn";

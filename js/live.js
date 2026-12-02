@@ -91,7 +91,11 @@ export function createMap(elementId) {
       });
   }
   // Keep the map correctly sized and centred if the page layout shifts after it is drawn.
-  new ResizeObserver(() => map.invalidateSize()).observe(document.getElementById(elementId));
+  const resize = new ResizeObserver(() => {
+    if (map._mapPane) map.invalidateSize();
+  });
+  resize.observe(document.getElementById(elementId));
+  map.on("unload", () => resize.disconnect());
   return map;
 }
 
@@ -148,6 +152,50 @@ export function distance(a, b) {
   const dLng = toRad(b.lng - a.lng);
   const h = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(a.lat)) * Math.cos(toRad(b.lat)) * Math.sin(dLng / 2) ** 2;
   return 2 * R * Math.asin(Math.sqrt(h));
+}
+
+// A child's stop on the map: a round "home" pin.
+export function stopIcon() {
+  return L.divIcon({
+    className: "",
+    html: '<div class="stop-pin" aria-hidden="true">🏠</div>',
+    iconSize: [34, 34],
+    iconAnchor: [17, 17],
+  });
+}
+
+// Estimated arrival at a stop, without any paid API.
+// Road distance is taken as straight-line distance x 1.35 (typical for city roads), and speed as the
+// bus's average over the last 5 minutes of its route, kept between 10 and 40 km/h.
+const ROAD_FACTOR = 1.35;
+export function estimateArrival(live, stop, trail, now = Date.now()) {
+  if (!live || typeof live.lat !== "number" || !stop) return null;
+  const metres = distance({ lat: live.lat, lng: live.lng }, stop);
+  const recent = (trail || []).filter((p) => p.t && now - p.t <= 5 * 60 * 1000);
+  let speed = null; // metres per second
+  if (recent.length >= 2) {
+    let d = 0;
+    for (let i = 1; i < recent.length; i++) d += distance(recent[i - 1], recent[i]);
+    const secs = (recent[recent.length - 1].t - recent[0].t) / 1000;
+    if (secs >= 60) speed = d / secs;
+  }
+  if (speed === null && typeof live.speed === "number" && live.speed > 2) speed = live.speed;
+  if (speed === null) speed = 20 / 3.6;
+  speed = Math.min(40 / 3.6, Math.max(10 / 3.6, speed));
+  const minutes = Math.max(1, Math.round((metres * ROAD_FACTOR) / speed / 60));
+  return { metres, minutes };
+}
+
+export function formatDistance(m) {
+  return m < 1000 ? `${Math.round(m / 10) * 10} m` : `${(m / 1000).toFixed(1)} km`;
+}
+
+// Route points with their times, oldest first.
+export function trailWithTimes(trailVal) {
+  if (!trailVal) return [];
+  return Object.values(trailVal)
+    .filter((p) => p && typeof p.lat === "number")
+    .sort((a, b) => (a.t || 0) - (b.t || 0));
 }
 
 export function trailPoints(trailVal) {

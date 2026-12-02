@@ -107,6 +107,38 @@ export function playEngine() {
   noise.start(t0);
 }
 
+// Two friendly bus-horn honks ("beep-beep"), for "bus is near".
+export function playHorn() {
+  const ctx = audioContext();
+  if (!ctx) return;
+  if (ctx.state === "suspended") ctx.resume().catch(() => {});
+  const out = ctx.createGain();
+  out.gain.value = 0.5;
+  const tone = ctx.createBiquadFilter();
+  tone.type = "lowpass";
+  tone.frequency.value = 1800;
+  tone.connect(out).connect(ctx.destination);
+  const start = ctx.currentTime + 0.05;
+  for (const [offset, length] of [[0, 0.28], [0.4, 0.5]]) {
+    const t = start + offset;
+    const env = ctx.createGain();
+    env.gain.setValueAtTime(0.0001, t);
+    env.gain.exponentialRampToValueAtTime(1, t + 0.03);
+    env.gain.setValueAtTime(1, t + length - 0.05);
+    env.gain.exponentialRampToValueAtTime(0.0001, t + length);
+    env.connect(tone);
+    for (const freq of [349, 440]) {
+      // two notes together, like a real horn
+      const osc = ctx.createOscillator();
+      osc.type = "square";
+      osc.frequency.value = freq;
+      osc.connect(env);
+      osc.start(t);
+      osc.stop(t + length + 0.02);
+    }
+  }
+}
+
 export async function showNotification(title, body, tag) {
   if (!("Notification" in window) || Notification.permission !== "granted") return;
   const options = {
@@ -127,9 +159,11 @@ export async function showNotification(title, body, tag) {
 }
 
 // Sound + notification + vibration, if this person turned alerts on.
-export function tripAlert(title, body, tag) {
+// sound: "engine" (trip started) or "horn" (bus is near).
+export function tripAlert(title, body, tag, sound = "engine") {
   if (!remembered()) return;
-  playEngine();
+  if (sound === "horn") playHorn();
+  else playEngine();
   if (navigator.vibrate) navigator.vibrate([300, 120, 300, 120, 600]);
   showNotification(title, body, tag);
 }

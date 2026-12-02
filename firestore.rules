@@ -16,6 +16,14 @@ service cloud.firestore {
         && exists(myProfilePath())
         && isAdminRecord(get(myProfilePath()).data, code);
     }
+    // A child's bus stop: { lat, lng } numbers, or not set at all.
+    function validStop(d) {
+      return !('stop' in d)
+        || (d.stop is map
+          && d.stop.keys().hasOnly(['lat', 'lng', 'label', 'setBy'])
+          && d.stop.lat is number && d.stop.lat >= -90 && d.stop.lat <= 90
+          && d.stop.lng is number && d.stop.lng >= -180 && d.stop.lng <= 180);
+    }
     function isAdminRecord(me, code) {
       return string(me.role).trim().lower() == 'admin'
         && (me.active == true || string(me.active).trim().lower() == 'true')
@@ -44,10 +52,16 @@ service cloud.firestore {
       allow list: if isAdminOf(resource.data.schoolCode);
       allow create: if isAdminOf(request.resource.data.schoolCode)
         && request.resource.data.role in ['captain', 'parent'];
-      allow update: if isAdminOf(resource.data.schoolCode)
-        && resource.data.role in ['captain', 'parent']
-        && request.resource.data.role == resource.data.role
-        && request.resource.data.schoolCode == resource.data.schoolCode;
+      allow update: if (isAdminOf(resource.data.schoolCode)
+          && resource.data.role in ['captain', 'parent']
+          && request.resource.data.role == resource.data.role
+          && request.resource.data.schoolCode == resource.data.schoolCode
+          && validStop(request.resource.data))
+        // A parent may set or change only their child's bus stop on their own record.
+        || (signedIn() && request.auth.uid == uid
+          && resource.data.role == 'parent'
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['stop'])
+          && validStop(request.resource.data));
       allow delete: if false;
     }
   }
