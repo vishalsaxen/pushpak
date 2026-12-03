@@ -43,6 +43,27 @@
         <ul id="buses" class="people buses"></ul>
       </section>
 
+      <section class="panel" id="absence-panel">
+        <h2>Children not coming</h2>
+        <p id="abs-toast" class="abs-toast" role="status" aria-live="polite" hidden></p>
+        <p class="muted">Days parents have marked their child as not going to school. The bus captain sees the same list for their bus.</p>
+        <div class="abs-day">
+          <h3 class="list-title" id="abs-today-title">Today</h3>
+          <p id="abs-today-empty" class="muted">No one has said they're not coming today.</p>
+          <ul id="abs-today" class="people"></ul>
+        </div>
+        <div class="abs-day">
+          <h3 class="list-title" id="abs-tomorrow-title">Tomorrow</h3>
+          <p id="abs-tomorrow-empty" class="muted">No one has said they're not coming tomorrow.</p>
+          <ul id="abs-tomorrow" class="people"></ul>
+        </div>
+        <div class="abs-day" id="abs-later-wrap" hidden>
+          <h3 class="list-title">Later</h3>
+          <ul id="abs-later" class="people"></ul>
+        </div>
+        <p id="abs-error" class="message error" hidden></p>
+      </section>
+
       <section class="panel">
         <h2>Add a person</h2>
         <div class="tabs" role="tablist" aria-label="Person type">

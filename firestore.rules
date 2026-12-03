@@ -64,5 +64,42 @@ service cloud.firestore {
           && validStop(request.resource.data));
       allow delete: if false;
     }
+
+    // "Not going to school" notices (js/absences.js). A parent sends one for a day or a range of days;
+    // the captain of the child's bus and the school's admin can see it. Only the parent who sent it
+    // (or the admin) can remove it, and nobody can edit it.
+    function validDay(v) {
+      return v is string && v.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+    }
+    match /absences/{id} {
+      allow get, list: if signedIn()
+        && (resource.data.parentUid == request.auth.uid
+          || resource.data.captainUid == request.auth.uid
+          || isAdminOf(resource.data.schoolCode));
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['schoolCode', 'parentUid', 'parentName', 'parentPhone',
+          'captainUid', 'childName', 'from', 'to', 'note', 'createdAt'])
+        && request.resource.data.parentUid == request.auth.uid
+        && isParentNotice(get(myProfilePath()).data, request.resource.data)
+        && validDay(request.resource.data.from)
+        && validDay(request.resource.data.to)
+        && request.resource.data.from <= request.resource.data.to
+        && request.resource.data.childName is string
+        && request.resource.data.childName.size() > 0 && request.resource.data.childName.size() <= 60
+        && request.resource.data.get('note', '') is string && request.resource.data.get('note', '').size() <= 200
+        && request.resource.data.get('parentName', '') is string && request.resource.data.get('parentName', '').size() <= 80
+        && request.resource.data.get('parentPhone', '') is string && request.resource.data.get('parentPhone', '').size() <= 40
+        && request.resource.data.createdAt == request.time;
+      allow delete: if signedIn()
+        && (resource.data.parentUid == request.auth.uid || isAdminOf(resource.data.schoolCode));
+      allow update: if false;
+    }
+    // The sender is an active parent of this school, and the notice goes to their own child's bus.
+    function isParentNotice(me, n) {
+      return me.role == 'parent'
+        && me.get('active', true) != false
+        && me.schoolCode == n.schoolCode
+        && me.get('captainUid', '') == n.captainUid;
+    }
   }
 }

@@ -14,6 +14,7 @@ import {
   updateDoc,
   serverTimestamp,
   deleteField,
+  deleteDoc,
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import {
   ref as dbRef,
@@ -47,6 +48,7 @@ import {
   trailPoints,
 } from "./live.js";
 import { setupAlertsControl, tripAlert } from "./alerts.js";
+import { absenceItem, addDays, coversDay, dayKey, noticeWhen, prettyDay, seenStore, watchAbsences } from "./absences.js";
 
 const FORM = {
   captain: {
@@ -462,6 +464,7 @@ async function loadPeople() {
     list.appendChild(li);
   }
   renderBuses();
+  renderAbsences();
   await syncAll(people);
 }
 
@@ -598,6 +601,102 @@ onValue(
   },
   noLiveAccess,
 );
+
+// ---- Children not coming ---------------------------------------------------
+// `var` so these exist if loadPeople() finishes before this part of the file runs.
+var absences = [];
+var absSeen = seenStore(`admin.${school.code}.${admin.uid}`);
+var absToday = dayKey();
+var absToastTimer = null;
+var absTidied = false;
+
+function busLabelFor(captainUid) {
+  if (!captainUid) return "No bus linked";
+  const c = captains.find((x) => x.uid === captainUid);
+  if (!c) return "Bus: unknown captain";
+  return c.busNo ? `Bus ${c.busNo} (${c.name || "captain"})` : `Captain ${c.name || ""}`.trim();
+}
+
+function renderAbsences() {
+  if (!absences) return;
+  const today = dayKey();
+  const tomorrow = addDays(today, 1);
+  const lists = { today: [], tomorrow: [], later: [] };
+  for (const a of absences) {
+    if (coversDay(a, today)) lists.today.push(a);
+    else if (coversDay(a, tomorrow)) lists.tomorrow.push(a);
+    else lists.later.push(a);
+  }
+  for (const a of lists.today) if (coversDay(a, tomorrow)) lists.tomorrow.push(a);
+  document.getElementById("abs-today-title").textContent = `Today · ${prettyDay(today)} (${lists.today.length})`;
+  document.getElementById("abs-tomorrow-title").textContent = `Tomorrow · ${prettyDay(tomorrow)} (${lists.tomorrow.length})`;
+  for (const key of ["today", "tomorrow", "later"]) {
+    const ul = document.getElementById(`abs-${key}`);
+    ul.innerHTML = "";
+    for (const a of lists[key]) {
+      ul.appendChild(
+        absenceItem(a, {
+          today,
+          isNew: absSeen.isNew(a.id),
+          showBus: busLabelFor(a.captainUid),
+          onRemove: { label: "Remove", run: (x) => deleteDoc(doc(db, "absences", x.id)) },
+        }),
+      );
+    }
+  }
+  document.getElementById("abs-today-empty").hidden = lists.today.length > 0;
+  document.getElementById("abs-tomorrow-empty").hidden = lists.tomorrow.length > 0;
+  document.getElementById("abs-later-wrap").hidden = lists.later.length === 0;
+}
+
+function announceAbsences(fresh) {
+  if (!fresh.length) return;
+  const today = dayKey();
+  const lines = fresh.map((a) => `${a.childName} (${busLabelFor(a.captainUid)}): ${noticeWhen(a, today)}`);
+  const title = fresh.length === 1 ? `${fresh[0].childName} is not coming` : `${fresh.length} children not coming`;
+  const t = document.getElementById("abs-toast");
+  t.textContent = fresh.length === 1 ? `${title} (${busLabelFor(fresh[0].captainUid)}): ${noticeWhen(fresh[0], today)}` : `${title}: ${lines.join("; ")}`;
+  t.hidden = false;
+  clearTimeout(absToastTimer);
+  absToastTimer = setTimeout(() => (t.hidden = true), 60000);
+  tripAlert(title, lines.join("\n"), `absence-${school.code}`, "chime");
+}
+
+watchAbsences(
+  "schoolCode",
+  school.code,
+  (current, all) => {
+    document.getElementById("abs-error").hidden = true;
+    absences = current;
+    renderAbsences();
+    announceAbsences(current.filter((a) => absSeen.isNew(a.id)));
+    setTimeout(() => absSeen.save(current.map((a) => a.id)), 0);
+    // Tidy up: notices whose last day was more than a week ago are no longer needed.
+    if (!absTidied) {
+      absTidied = true;
+      const cutoff = addDays(dayKey(), -7);
+      for (const a of all) {
+        if (typeof a.to === "string" && a.to < cutoff) deleteDoc(doc(db, "absences", a.id)).catch(() => {});
+      }
+    }
+  },
+  (err) => {
+    console.error(err);
+    const e = document.getElementById("abs-error");
+    e.hidden = false;
+    e.textContent =
+      err && err.code === "permission-denied"
+        ? "Couldn't load absences. Publish the latest Firestore rules (see the setup guide)."
+        : "Couldn't load absences. Check your internet and reload the page.";
+  },
+);
+
+setInterval(() => {
+  if (dayKey() !== absToday) {
+    absToday = dayKey();
+    renderAbsences();
+  }
+}, 60000);
 
 loadPeople().catch((err) => {
   console.error(err);
