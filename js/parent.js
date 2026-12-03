@@ -8,8 +8,11 @@ import {
   busState,
   clockTime,
   createMap,
+  distance,
   estimateArrival,
   formatDistance,
+  roadRoute,
+  DEFAULT_ROAD_FACTOR,
   kmh,
   schoolPath,
   stopIcon,
@@ -188,41 +191,78 @@ function renderStopPanel() {
     : "Set the stop to see when the bus will reach it, and to get a \"bus is near\" alert.";
 }
 
+// Road distance: ask Google for the real road route a few times per trip (at most 4: when ETA first
+// shows, and as the bus comes within 3 km, 1.5 km and 0.8 km), and in between scale it with the
+// straight-line distance. Without Google, road distance is estimated as straight-line x 1.35.
+var road = null; // { tripStart, factor, calls, checkpoint }
+var ROAD_CHECKPOINTS_M = [3000, 1500, 800];
+var roadPending = false;
+
+function roadFactorNow(straight) {
+  if (!road || road.tripStart !== live.tripStart) {
+    road = { tripStart: live.tripStart, factor: null, calls: 0, checkpoint: 0 };
+  }
+  const due =
+    !roadPending &&
+    road.calls < 4 &&
+    (road.factor === null && road.calls === 0
+      ? true
+      : road.checkpoint < ROAD_CHECKPOINTS_M.length && straight <= ROAD_CHECKPOINTS_M[road.checkpoint]);
+  if (due) {
+    while (road.checkpoint < ROAD_CHECKPOINTS_M.length && straight <= ROAD_CHECKPOINTS_M[road.checkpoint]) road.checkpoint++;
+    road.calls++;
+    roadPending = true;
+    const asked = road;
+    roadRoute({ lat: live.lat, lng: live.lng }, stop).then((metres) => {
+      roadPending = false;
+      if (metres && asked === road && straight > 0) {
+        // Close to the stop, a road can't be shorter than the straight line.
+        road.factor = Math.max(1, metres / straight);
+        renderEta();
+      }
+    });
+  }
+  return road.factor;
+}
+
 function renderEta() {
   const etaEl = el("eta");
   if (!stop || !live || !live.onTrip || typeof live.lat !== "number") {
     etaEl.hidden = true;
     return;
   }
-  const est = estimateArrival(live, stop, trail);
+  const straightNow = distance({ lat: live.lat, lng: live.lng }, stop);
+  const googleFactor = flagIsForThisTrip("reached") ? null : roadFactorNow(straightNow);
+  const est = estimateArrival(live, stop, trail, googleFactor || DEFAULT_ROAD_FACTOR);
   if (!est) {
     etaEl.hidden = true;
     return;
   }
+  const byRoad = googleFactor ? " by road" : "";
   // Once the bus has been at the stop on this trip, don't count down again.
-  if (est.metres <= AT_STOP_M && !flagIsForThisTrip("reached")) setTripFlag("reached");
+  if (est.straight <= AT_STOP_M && !flagIsForThisTrip("reached")) setTripFlag("reached");
   etaEl.hidden = false;
-  if (flagIsForThisTrip("reached") && est.metres > AT_STOP_M) {
+  if (flagIsForThisTrip("reached") && est.straight > AT_STOP_M) {
     etaEl.textContent = "The bus has passed your stop.";
     etaEl.className = "eta done";
-  } else if (est.metres <= AT_STOP_M) {
+  } else if (est.straight <= AT_STOP_M) {
     etaEl.textContent = "The bus is at your stop.";
     etaEl.className = "eta near";
   } else {
-    etaEl.textContent = `Bus reaches your stop in about ${est.minutes} min · ${formatDistance(est.metres)} away`;
-    etaEl.className = est.metres <= NEAR_M ? "eta near" : "eta";
+    etaEl.textContent = `Bus reaches your stop in about ${est.minutes} min · ${formatDistance(est.road)} away${byRoad}`;
+    etaEl.className = est.road <= NEAR_M ? "eta near" : "eta";
   }
   if (busState(live) === "stale") etaEl.textContent += " (last known position)";
   checkNear(est);
 }
 
 function checkNear(est) {
-  if (est.metres > NEAR_M || flagIsForThisTrip("near") || flagIsForThisTrip("reached")) return;
+  if (est.road > NEAR_M || flagIsForThisTrip("near") || flagIsForThisTrip("reached")) return;
   setTripFlag("near");
   const busName = live.bus ? `Bus ${live.bus}` : "The bus";
   tripAlert(
     `${busName} is near`,
-    `About ${est.minutes} min away (${formatDistance(est.metres)}). Time to get ready!`,
+    `About ${est.minutes} min away (${formatDistance(est.road)}). Time to get ready!`,
     `near-${captainUid}`,
     "horn",
   );
