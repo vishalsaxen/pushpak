@@ -60,7 +60,9 @@ button.secondary { background: transparent; color: var(--primary); border: 1px s
 .message.success { color: var(--success); }
 
 
-/* Logo beside the title, copyright under the form */
+/* Full logo lockup (bus, wordmark and tagline), copyright under the form */
+.brand-lockup { margin: 0; text-align: center; line-height: 0; }
+.lockup { display: inline-block; width: 100%; max-width: 340px; height: auto; }
 .brand-row {
   display: flex;
   align-items: center;
