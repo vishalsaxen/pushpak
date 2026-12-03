@@ -164,13 +164,15 @@ export function stopIcon() {
   });
 }
 
-// Estimated arrival at a stop, without any paid API.
-// Road distance is taken as straight-line distance x 1.35 (typical for city roads), and speed as the
-// bus's average over the last 5 minutes of its route, kept between 10 and 40 km/h.
-const ROAD_FACTOR = 1.35;
-export function estimateArrival(live, stop, trail, now = Date.now()) {
+// Estimated arrival at a stop.
+// roadFactor = road distance / straight-line distance. Without Google it is a typical 1.35; with Google
+// it comes from a real road route (see roadRoute). Speed is the bus's average over the last 5 minutes
+// of its route, kept between 10 and 40 km/h.
+export const DEFAULT_ROAD_FACTOR = 1.35;
+export function estimateArrival(live, stop, trail, roadFactor = DEFAULT_ROAD_FACTOR, now = Date.now()) {
   if (!live || typeof live.lat !== "number" || !stop) return null;
-  const metres = distance({ lat: live.lat, lng: live.lng }, stop);
+  const straight = distance({ lat: live.lat, lng: live.lng }, stop);
+  const road = straight * roadFactor;
   const recent = (trail || []).filter((p) => p.t && now - p.t <= 5 * 60 * 1000);
   let speed = null; // metres per second
   if (recent.length >= 2) {
@@ -182,8 +184,30 @@ export function estimateArrival(live, stop, trail, now = Date.now()) {
   if (speed === null && typeof live.speed === "number" && live.speed > 2) speed = live.speed;
   if (speed === null) speed = 20 / 3.6;
   speed = Math.min(40 / 3.6, Math.max(10 / 3.6, speed));
-  const minutes = Math.max(1, Math.round((metres * ROAD_FACTOR) / speed / 60));
-  return { metres, minutes };
+  const minutes = Math.max(1, Math.round(road / speed / 60));
+  return { straight, road, minutes };
+}
+
+// Road distance between two points from Google (Routes API, via the Maps JavaScript API).
+// Resolves to metres, or null when there is no key, the Routes API isn't enabled for the key,
+// or Google fails. Billed per call, so callers keep calls rare.
+export async function roadRoute(origin, destination) {
+  if (!GOOGLE_MAPS_KEY) return null;
+  try {
+    await loadGoogle();
+    const { Route } = await google.maps.importLibrary("routes");
+    const { routes } = await Route.computeRoutes({
+      origin,
+      destination,
+      travelMode: "DRIVING",
+      fields: ["distanceMeters"],
+    });
+    const m = routes && routes[0] && routes[0].distanceMeters;
+    return typeof m === "number" && m > 0 ? m : null;
+  } catch (err) {
+    console.warn("Google road distance unavailable; using the estimate.", err);
+    return null;
+  }
 }
 
 export function formatDistance(m) {
