@@ -139,6 +139,28 @@ export function playHorn() {
   }
 }
 
+// A soft two-note chime ("ding-dong"), for a child's "not going to school" notice.
+export function playChime() {
+  const ctx = audioContext();
+  if (!ctx) return;
+  if (ctx.state === "suspended") ctx.resume().catch(() => {});
+  const start = ctx.currentTime + 0.05;
+  for (const [offset, freq] of [[0, 880], [0.35, 659]]) {
+    const t = start + offset;
+    const env = ctx.createGain();
+    env.gain.setValueAtTime(0.0001, t);
+    env.gain.exponentialRampToValueAtTime(0.5, t + 0.02);
+    env.gain.exponentialRampToValueAtTime(0.0001, t + 1.2);
+    env.connect(ctx.destination);
+    const osc = ctx.createOscillator();
+    osc.type = "sine";
+    osc.frequency.value = freq;
+    osc.connect(env);
+    osc.start(t);
+    osc.stop(t + 1.25);
+  }
+}
+
 export async function showNotification(title, body, tag) {
   if (!("Notification" in window) || Notification.permission !== "granted") return;
   const options = {
@@ -159,10 +181,11 @@ export async function showNotification(title, body, tag) {
 }
 
 // Sound + notification + vibration, if this person turned alerts on.
-// sound: "engine" (trip started) or "horn" (bus is near).
+// sound: "engine" (trip started), "horn" (bus is near) or "chime" (child not going to school).
 export function tripAlert(title, body, tag, sound = "engine") {
   if (!remembered()) return;
   if (sound === "horn") playHorn();
+  else if (sound === "chime") playChime();
   else playEngine();
   if (navigator.vibrate) navigator.vibrate([300, 120, 300, 120, 600]);
   showNotification(title, body, tag);

@@ -13,6 +13,8 @@ import { rtdb } from "./firebase.js";
 import { initHome } from "./home.js";
 import { logout } from "./session.js";
 import { busIcon, createMap, distance, kmh, ago, schoolPath } from "./live.js";
+import { setupAlertsControl, tripAlert } from "./alerts.js";
+import { absenceItem, addDays, coversDay, dayKey, noticeWhen, prettyDay, seenStore, watchAbsences } from "./absences.js";
 
 // How often positions are sent while on a trip.
 const MIN_GAP_MS = 10 * 1000; // at most one update every 10 s...
@@ -297,3 +299,77 @@ async function resumeIfOnTrip() {
   }
   render();
 }
+
+// ---- Children not coming ---------------------------------------------------
+// Parents mark days their child won't take the bus. New notices ring once on this phone
+// (also ones sent while the page was closed) and stay on the list until their last day.
+setupAlertsControl(el("alerts"));
+const absSeen = seenStore(`captain.${uid}`);
+let absences = [];
+let absToday = dayKey();
+let absToastTimer = null;
+
+function renderAbsences() {
+  const today = dayKey();
+  const tomorrow = addDays(today, 1);
+  const lists = { today: [], tomorrow: [], later: [] };
+  for (const a of absences) {
+    if (coversDay(a, today)) lists.today.push(a);
+    else if (coversDay(a, tomorrow)) lists.tomorrow.push(a);
+    else lists.later.push(a);
+  }
+  // A notice for today-and-tomorrow shows under Today only; list it again under Tomorrow too.
+  for (const a of lists.today) if (coversDay(a, tomorrow)) lists.tomorrow.push(a);
+  el("abs-today-title").textContent = `Today · ${prettyDay(today)} (${lists.today.length} not coming)`;
+  el("abs-tomorrow-title").textContent = `Tomorrow · ${prettyDay(tomorrow)} (${lists.tomorrow.length} not coming)`;
+  for (const key of ["today", "tomorrow", "later"]) {
+    const ul = el(`abs-${key}`);
+    ul.innerHTML = "";
+    for (const a of lists[key]) ul.appendChild(absenceItem(a, { today, isNew: absSeen.isNew(a.id) }));
+  }
+  el("abs-today-empty").hidden = lists.today.length > 0;
+  el("abs-tomorrow-empty").hidden = lists.tomorrow.length > 0;
+  el("abs-later-wrap").hidden = lists.later.length === 0;
+}
+
+function announceAbsences(fresh) {
+  if (!fresh.length) return;
+  const today = dayKey();
+  const lines = fresh.map((a) => `${a.childName}: ${noticeWhen(a, today)}`);
+  const title = fresh.length === 1 ? `${fresh[0].childName} is not coming` : `${fresh.length} children not coming`;
+  const toast = el("abs-toast");
+  toast.textContent = fresh.length === 1 ? `${title}: ${noticeWhen(fresh[0], today)}` : `${title}: ${lines.join("; ")}`;
+  toast.hidden = false;
+  clearTimeout(absToastTimer);
+  absToastTimer = setTimeout(() => (toast.hidden = true), 60000);
+  tripAlert(title, lines.join("\n"), `absence-${uid}`, "chime");
+}
+
+watchAbsences(
+  "captainUid",
+  uid,
+  (current) => {
+    el("abs-error").hidden = true;
+    absences = current;
+    renderAbsences();
+    announceAbsences(current.filter((a) => absSeen.isNew(a.id)));
+    // "New" badges stay until the page is next opened; alerts don't repeat.
+    setTimeout(() => absSeen.save(current.map((a) => a.id)), 0);
+  },
+  (err) => {
+    console.error(err);
+    el("abs-error").hidden = false;
+    el("abs-error").textContent =
+      err && err.code === "permission-denied"
+        ? "Couldn't load absences. The school needs to publish the latest Firestore rules."
+        : "Couldn't load absences. Check your internet and reload the page.";
+  },
+);
+
+// Move the lists along at midnight.
+setInterval(() => {
+  if (dayKey() !== absToday) {
+    absToday = dayKey();
+    renderAbsences();
+  }
+}, 60000);

@@ -157,3 +157,30 @@ body { background: var(--navy); font-family: "Manrope", system-ui, sans-serif; c
 .people li { flex-wrap: wrap; }
 .stop-picker { display: flex; flex-direction: column; gap: 8px; margin-top: 4px; flex-basis: 100%; }
 .map-picker { height: 240px; }
+
+/* ---- Not going to school ---- */
+.field-label { font-size: 13px; font-weight: 700; color: var(--muted); }
+.tabs button { padding: 0 6px; }
+.date-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.date-row .field { min-width: 0; }
+.date-row input { padding: 0 8px; font-size: 15px; }
+.abs-summary { margin: 0; font-size: 14px; font-weight: 800; color: var(--navy); }
+.abs-summary:empty { display: none; }
+.abs-summary.bad { color: var(--error); }
+.abs-save { flex: 1; min-width: 200px; }
+.list-title { margin: 0; font-size: 14px; font-weight: 800; color: var(--navy); }
+.abs-day { display: flex; flex-direction: column; gap: 4px; }
+.abs-day + .abs-day { padding-top: 10px; border-top: 1px solid var(--tab-bg); }
+.absence .person strong { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.absence-when { font-weight: 800; color: var(--navy) !important; }
+.absence-note { font-style: italic; }
+.absence.is-new { background: #FFF6DB; border-radius: 12px; padding-left: 8px; padding-right: 8px; }
+.new-badge {
+  display: inline-block; padding: 1px 8px; border-radius: 10px; background: var(--yellow); color: var(--navy) !important;
+  font-size: 11px !important; font-weight: 800;
+}
+.abs-toast {
+  margin: 0; padding: 12px 14px; border-radius: 14px; background: #FFF6DB; border: 2px solid var(--yellow);
+  color: var(--navy); font-weight: 800; font-size: 14px;
+}
+.abs-toast::before { content: "🔔 "; }

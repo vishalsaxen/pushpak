@@ -48,6 +48,49 @@
       </section>
       <div id="map" class="map" aria-label="Your child's bus on the map"></div>
       <button id="center-btn" type="button" class="small-btn center-btn" hidden>Show the bus</button>
+      <section class="panel" id="absence-panel">
+        <h2>Not going to school?</h2>
+        <p class="muted">Let the bus captain and the school know, so the bus doesn't wait at your stop.</p>
+        <button id="abs-open" type="button" class="cta">My child is not going to school</button>
+        <form id="abs-form" class="fields" novalidate hidden>
+          <div class="field">
+            <label for="abs-child">Child's name</label>
+            <input id="abs-child" type="text" autocomplete="off" maxlength="60" placeholder="e.g. Aarav" required />
+          </div>
+          <div class="field">
+            <span class="field-label" id="abs-when-label">Which days?</span>
+            <div class="tabs" role="tablist" aria-labelledby="abs-when-label">
+              <button type="button" role="tab" data-when="today" aria-selected="false">Today</button>
+              <button type="button" role="tab" data-when="tomorrow" aria-selected="true">Tomorrow</button>
+              <button type="button" role="tab" data-when="dates" aria-selected="false">Pick dates</button>
+            </div>
+          </div>
+          <div class="date-row" id="abs-dates" hidden>
+            <div class="field">
+              <label for="abs-from">From</label>
+              <input id="abs-from" type="date" required />
+            </div>
+            <div class="field">
+              <label for="abs-to">To <span class="optional">(same day if empty)</span></label>
+              <input id="abs-to" type="date" />
+            </div>
+          </div>
+          <p id="abs-summary" class="abs-summary"></p>
+          <div class="field">
+            <label for="abs-note">Note for the captain <span class="optional">(optional)</span></label>
+            <input id="abs-note" type="text" autocomplete="off" maxlength="200" placeholder="e.g. Unwell, or family trip" />
+          </div>
+          <div class="stop-actions">
+            <button id="abs-save" type="submit" class="cta abs-save">Send to captain &amp; school</button>
+            <button id="abs-cancel" type="button" class="link-btn">Cancel</button>
+          </div>
+        </form>
+        <p id="abs-message" class="message" role="status" aria-live="polite"></p>
+        <div id="abs-list-wrap" hidden>
+          <h3 class="list-title">Days you've marked</h3>
+          <ul id="abs-list" class="people"></ul>
+        </div>
+      </section>
       <section class="panel" id="stop-panel">
         <h2>Your child's stop</h2>
         <p id="stop-text" class="muted">Set the stop to see when the bus will reach it, and to get a "bus is near" alert.</p>

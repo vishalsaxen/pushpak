@@ -1,5 +1,12 @@
 import { ref, onValue } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
-import { doc, updateDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import {
+  addDoc,
+  collection,
+  deleteDoc,
+  doc,
+  serverTimestamp,
+  updateDoc,
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { db, rtdb } from "./firebase.js";
 import { initHome } from "./home.js";
 import {
@@ -19,6 +26,7 @@ import {
   trailWithTimes,
 } from "./live.js";
 import { setupAlertsControl, tripAlert } from "./alerts.js";
+import * as A from "./absences.js";
 
 const { profile, school } = await initHome("parent");
 const el = (id) => document.getElementById(id);
@@ -347,3 +355,158 @@ drawStop(stop);
 if (stop && !live) map.setView([stop.lat, stop.lng], 15);
 renderStopPanel();
 renderEta();
+
+// ---- "Not going to school" ------------------------------------------------
+setupAbsences();
+
+function setupAbsences() {
+  const form = el("abs-form");
+  const openBtn = el("abs-open");
+  const msg = el("abs-message");
+  const whenTabs = [...form.querySelectorAll("[data-when]")];
+  const childKey = `pushpak.childName.${profile.uid}`;
+  let when = "tomorrow";
+
+  function say(text, type = "") {
+    msg.textContent = text;
+    msg.className = `message ${type}`;
+  }
+
+  function chosenRange() {
+    const today = A.dayKey();
+    if (when === "today") return { from: today, to: today };
+    if (when === "tomorrow") {
+      const t = A.addDays(today, 1);
+      return { from: t, to: t };
+    }
+    const from = el("abs-from").value;
+    return { from, to: el("abs-to").value || from };
+  }
+
+  function renderForm() {
+    whenTabs.forEach((t) => t.setAttribute("aria-selected", String(t.dataset.when === when)));
+    el("abs-dates").hidden = when !== "dates";
+    const today = A.dayKey();
+    el("abs-from").min = today;
+    el("abs-from").max = A.addDays(today, A.MAX_AHEAD_DAYS - 1);
+    el("abs-to").min = el("abs-from").value || today;
+    const { from, to } = chosenRange();
+    const problem = from ? A.checkRange(from, to) : "";
+    el("abs-summary").textContent = !from ? "" : problem || `Not going: ${A.prettyRange(from, to)}`;
+    el("abs-summary").className = `abs-summary${problem ? " bad" : ""}`;
+  }
+
+  function openForm() {
+    form.hidden = false;
+    openBtn.hidden = true;
+    say("");
+    try {
+      el("abs-child").value = el("abs-child").value || localStorage.getItem(childKey) || "";
+    } catch {
+      /* ignore */
+    }
+    renderForm();
+    (el("abs-child").value ? el("abs-save") : el("abs-child")).focus();
+  }
+
+  function closeForm() {
+    form.hidden = true;
+    openBtn.hidden = false;
+  }
+
+  whenTabs.forEach((t) =>
+    t.addEventListener("click", () => {
+      when = t.dataset.when;
+      if (when === "dates" && !el("abs-from").value) el("abs-from").value = A.addDays(A.dayKey(), 1);
+      renderForm();
+    }),
+  );
+  el("abs-from").addEventListener("input", () => {
+    if (el("abs-to").value && el("abs-to").value < el("abs-from").value) el("abs-to").value = "";
+    renderForm();
+  });
+  el("abs-to").addEventListener("input", renderForm);
+  openBtn.addEventListener("click", openForm);
+  el("abs-cancel").addEventListener("click", () => {
+    closeForm();
+    say("");
+  });
+
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const childName = el("abs-child").value.trim().replace(/\s+/g, " ").slice(0, 60);
+    const { from, to } = chosenRange();
+    const problem = !childName ? "Please type your child's name." : A.checkRange(from, to);
+    if (problem) return say(problem, "error");
+    const save = el("abs-save");
+    save.disabled = true;
+    say("Sending…");
+    const note = el("abs-note").value.trim().slice(0, 200);
+    try {
+      await addDoc(collection(db, "absences"), {
+        schoolCode: school.code,
+        parentUid: profile.uid,
+        parentName: String(profile.name || "").slice(0, 80),
+        parentPhone: String(profile.loginId || "").slice(0, 40),
+        captainUid,
+        childName,
+        from,
+        to,
+        note,
+        createdAt: serverTimestamp(),
+      });
+      try {
+        localStorage.setItem(childKey, childName);
+      } catch {
+        /* ignore */
+      }
+      el("abs-note").value = "";
+      closeForm();
+      say(
+        captainUid
+          ? `Sent. The captain and the school will see ${childName} is not going: ${A.prettyRange(from, to)}.`
+          : `Sent to the school: ${A.prettyRange(from, to)}. (No bus is linked to you yet.)`,
+        "success",
+      );
+    } catch (err) {
+      console.error(err);
+      say(
+        err && err.code === "permission-denied"
+          ? "Sending was refused. The school needs to publish the latest Firestore rules."
+          : "Couldn't send. Check your internet and try again.",
+        "error",
+      );
+    } finally {
+      save.disabled = false;
+    }
+  });
+
+  // The parent's own notices, with a way to take one back.
+  A.watchAbsences(
+    "parentUid",
+    profile.uid,
+    (current) => {
+      const list = el("abs-list");
+      list.innerHTML = "";
+      el("abs-list-wrap").hidden = current.length === 0;
+      for (const a of current) {
+        list.appendChild(
+          A.absenceItem(
+            a,
+            {
+              mine: true,
+              onRemove: {
+                label: "Cancel",
+                run: async (x) => {
+                  await deleteDoc(doc(db, "absences", x.id));
+                  say(`Cancelled. ${x.childName} is expected on the bus: ${A.prettyRange(x.from, x.to)}.`, "success");
+                },
+              },
+            },
+          ),
+        );
+      }
+    },
+    (err) => console.error(err),
+  );
+}
