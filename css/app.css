@@ -18,7 +18,7 @@ body { background: var(--navy); font-family: "Manrope", system-ui, sans-serif; c
 .screen { max-width: 560px; min-height: 100vh; min-height: 100dvh; margin: 0 auto; display: flex; flex-direction: column; }
 .screen[hidden] { display: none; }
 .top { display: flex; align-items: center; gap: 12px; padding: 20px 16px; color: #fff; }
-.top-logo { height: 52px; width: auto; flex: none; padding: 4px 6px; border-radius: 14px; background: #fff; }
+.top-logo { height: 52px; width: auto; flex: none; }
 .top-text { flex: 1; min-width: 0; }
 .top-title { font-size: 20px; font-weight: 800; }
 .top-school { font-size: 13px; font-weight: 600; color: var(--soft); line-height: 1.3; }
