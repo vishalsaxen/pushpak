@@ -2,7 +2,11 @@
 // the school admin see them (Firestore collection `absences`, see firestore.rules).
 //
 //   absences/{id}: schoolCode, parentUid, parentName, parentPhone, captainUid, childName,
-//                  from "YYYY-MM-DD", to "YYYY-MM-DD", note, createdAt
+//                  from "YYYY-MM-DD", to "YYYY-MM-DD", note, createdAt,
+//                  kind "absent" | "drop" | "pick"  (missing = "absent", for notices sent before this field)
+//
+// Kinds: "absent" = not going at all (skip both legs); "drop" = Drop only (no morning pickup, drop
+// after school); "pick" = Pick only (morning pickup, no drop after school).
 //
 // Dates are plain calendar days in the phone's own time zone, so "7 Dec" means 7 Dec in India
 // whatever the server's clock says.
@@ -16,6 +20,69 @@ import { db } from "./firebase.js";
 
 export const MAX_DAYS = 60; // longest notice a parent can give in one go
 export const MAX_AHEAD_DAYS = 180; // how far ahead the first day may be
+
+export const KINDS = {
+  absent: {
+    tab: "Not going",
+    label: "Not coming",
+    detail: "No pickup, no drop",
+    cta: "My child is not going to school",
+    help: "Your child won't take the bus at all, so the bus doesn't wait at your stop.",
+    morning: true, // skips the morning pickup
+    afternoon: true, // skips the drop after school
+  },
+  drop: {
+    tab: "Drop only",
+    label: "Drop only",
+    detail: "No morning pickup · drop after school",
+    cta: "Drop only: skip the morning pickup",
+    help: "You'll take your child to school yourself. The bus skips the morning pickup and drops your child home after school.",
+    morning: true,
+    afternoon: false,
+  },
+  pick: {
+    tab: "Pick only",
+    label: "Pick only",
+    detail: "Morning pickup · no drop after school",
+    cta: "Pick only: skip the drop after school",
+    help: "The bus picks your child up in the morning. You'll collect your child from school yourself, so the bus skips the drop.",
+    morning: false,
+    afternoon: true,
+  },
+};
+
+export const kindOf = (a) => (a && Object.hasOwn(KINDS, a.kind) ? a.kind : "absent");
+export const skipsMorning = (a) => KINDS[kindOf(a)].morning;
+export const skipsAfternoon = (a) => KINDS[kindOf(a)].afternoon;
+
+// For list titles: "Morning pickup: skip 2 · Drop after school: skip 1", or "" when the list is empty.
+export function legSummary(list) {
+  if (!list.length) return "";
+  const m = list.filter(skipsMorning).length;
+  const d = list.filter(skipsAfternoon).length;
+  return `Morning pickup: skip ${m} · Drop after school: skip ${d}`;
+}
+
+// For alerts: "Aarav is not coming", "Aarav: no morning pickup (drop only)".
+export function noticeTitle(a) {
+  const k = kindOf(a);
+  if (k === "drop") return `${a.childName}: no morning pickup (drop only)`;
+  if (k === "pick") return `${a.childName}: no drop after school (pick only)`;
+  return `${a.childName} is not coming`;
+}
+
+// One alert line: "Aarav (drop only): tomorrow (Fri, 4 Dec)".
+export function noticeLine(a, today = dayKey(), extra = "") {
+  const k = kindOf(a);
+  const tag = k === "absent" ? "not coming" : KINDS[k].label.toLowerCase();
+  return `${a.childName} (${tag}${extra ? `, ${extra}` : ""}): ${noticeWhen(a, today)}`;
+}
+
+// Order inside a day: not coming first, then drop only, then pick only.
+const KIND_ORDER = { absent: 0, drop: 1, pick: 2 };
+export function byKind(a, b) {
+  return KIND_ORDER[kindOf(a)] - KIND_ORDER[kindOf(b)];
+}
 
 const pad = (n) => String(n).padStart(2, "0");
 
@@ -137,19 +204,27 @@ export function absenceItem(a, { today = dayKey(), isNew = false, showBus = "", 
   info.className = "person";
   const n = document.createElement("strong");
   n.textContent = a.childName || "(child)";
+  const leg = document.createElement("span");
+  leg.className = "absence-leg";
+  leg.textContent = KINDS[kindOf(a)].detail;
   if (isNew) {
     const badge = document.createElement("span");
     badge.className = "new-badge";
     badge.textContent = "New";
     n.append(" ", badge);
   }
+  const kind = kindOf(a);
+  const tag = document.createElement("span");
+  tag.className = `kind-tag kind-${kind}`;
+  tag.textContent = KINDS[kind].label;
+  n.append(" ", tag);
   const when = document.createElement("span");
   when.className = "absence-when";
   when.textContent = whenLabel(a, today);
   const meta = document.createElement("span");
   const phone = a.parentPhone ? ` · ${a.parentPhone}` : "";
   meta.textContent = `Parent: ${a.parentName || "–"}${phone}${showBus ? ` · ${showBus}` : ""}`;
-  info.append(n, when);
+  info.append(n, when, leg);
   if (!mine) info.appendChild(meta);
   if (a.note) {
     const note = document.createElement("span");

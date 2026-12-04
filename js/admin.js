@@ -48,7 +48,19 @@ import {
   trailPoints,
 } from "./live.js";
 import { setupAlertsControl, tripAlert } from "./alerts.js";
-import { absenceItem, addDays, coversDay, dayKey, noticeWhen, prettyDay, seenStore, watchAbsences } from "./absences.js";
+import {
+  absenceItem,
+  addDays,
+  byKind,
+  coversDay,
+  dayKey,
+  legSummary,
+  noticeLine,
+  noticeTitle,
+  prettyDay,
+  seenStore,
+  watchAbsences,
+} from "./absences.js";
 
 const FORM = {
   captain: {
@@ -628,8 +640,12 @@ function renderAbsences() {
     else lists.later.push(a);
   }
   for (const a of lists.today) if (coversDay(a, tomorrow)) lists.tomorrow.push(a);
+  lists.today.sort(byKind);
+  lists.tomorrow.sort(byKind);
   document.getElementById("abs-today-title").textContent = `Today · ${prettyDay(today)} (${lists.today.length})`;
   document.getElementById("abs-tomorrow-title").textContent = `Tomorrow · ${prettyDay(tomorrow)} (${lists.tomorrow.length})`;
+  document.getElementById("abs-today-legs").textContent = legSummary(lists.today);
+  document.getElementById("abs-tomorrow-legs").textContent = legSummary(lists.tomorrow);
   for (const key of ["today", "tomorrow", "later"]) {
     const ul = document.getElementById(`abs-${key}`);
     ul.innerHTML = "";
@@ -652,10 +668,10 @@ function renderAbsences() {
 function announceAbsences(fresh) {
   if (!fresh.length) return;
   const today = dayKey();
-  const lines = fresh.map((a) => `${a.childName} (${busLabelFor(a.captainUid)}): ${noticeWhen(a, today)}`);
-  const title = fresh.length === 1 ? `${fresh[0].childName} is not coming` : `${fresh.length} children not coming`;
+  const lines = fresh.map((a) => noticeLine(a, today, busLabelFor(a.captainUid)));
+  const title = fresh.length === 1 ? noticeTitle(fresh[0]) : `${fresh.length} new bus changes`;
   const t = document.getElementById("abs-toast");
-  t.textContent = fresh.length === 1 ? `${title} (${busLabelFor(fresh[0].captainUid)}): ${noticeWhen(fresh[0], today)}` : `${title}: ${lines.join("; ")}`;
+  t.textContent = fresh.length === 1 ? lines[0] : `${title}: ${lines.join("; ")}`;
   t.hidden = false;
   clearTimeout(absToastTimer);
   absToastTimer = setTimeout(() => (t.hidden = true), 60000);

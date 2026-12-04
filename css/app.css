@@ -174,6 +174,16 @@ body { background: var(--navy); font-family: "Manrope", system-ui, sans-serif; c
 .absence .person strong { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .absence-when { font-weight: 800; color: var(--navy) !important; }
 .absence-note { font-style: italic; }
+.absence-leg { font-size: 13px; }
+.abs-legs { margin: 0; font-size: 13px; font-weight: 700; color: var(--muted); }
+.abs-legs:empty { display: none; }
+.kind-tag {
+  display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: 11px !important; font-weight: 800;
+  background: var(--tab-bg); color: var(--navy) !important;
+}
+.kind-absent { background: #FDE2E1; color: #9B1C1C !important; }
+.kind-drop { background: #DCEBFF; color: #0F3D7A !important; }
+.kind-pick { background: #DDF5E3; color: #17603A !important; }
 .absence.is-new { background: #FFF6DB; border-radius: 12px; padding-left: 8px; padding-right: 8px; }
 .new-badge {
   display: inline-block; padding: 1px 8px; border-radius: 10px; background: var(--yellow); color: var(--navy) !important;

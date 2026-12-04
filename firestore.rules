@@ -65,7 +65,8 @@ service cloud.firestore {
       allow delete: if false;
     }
 
-    // "Not going to school" notices (js/absences.js). A parent sends one for a day or a range of days;
+    // "Not going to school", "Drop only" and "Pick only" notices (js/absences.js, field `kind`).
+    // A parent sends one for a day or a range of days;
     // the captain of the child's bus and the school's admin can see it. Only the parent who sent it
     // (or the admin) can remove it, and nobody can edit it.
     function validDay(v) {
@@ -78,7 +79,8 @@ service cloud.firestore {
           || isAdminOf(resource.data.schoolCode));
       allow create: if signedIn()
         && request.resource.data.keys().hasOnly(['schoolCode', 'parentUid', 'parentName', 'parentPhone',
-          'captainUid', 'childName', 'from', 'to', 'note', 'createdAt'])
+          'captainUid', 'childName', 'from', 'to', 'kind', 'note', 'createdAt'])
+        && request.resource.data.get('kind', 'absent') in ['absent', 'drop', 'pick']
         && request.resource.data.parentUid == request.auth.uid
         && isParentNotice(get(myProfilePath()).data, request.resource.data)
         && validDay(request.resource.data.from)

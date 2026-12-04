@@ -44,7 +44,7 @@
       </section>
 
       <section class="panel" id="absence-panel">
-        <h2>Children not coming</h2>
+        <h2>Children not coming · Pick / Drop only</h2>
         <div class="alerts" id="alerts">
           <button type="button" class="alerts-btn" data-alerts-on>Turn on alerts for new notices (sound + notification)</button>
           <div class="alerts-on" data-alerts-status hidden>
@@ -56,12 +56,14 @@
         <p id="abs-toast" class="abs-toast" role="status" aria-live="polite" hidden></p>
         <div class="abs-day">
           <h3 class="list-title" id="abs-today-title">Today</h3>
-          <p id="abs-today-empty" class="muted">Every child is expected today.</p>
+          <p id="abs-today-legs" class="abs-legs"></p>
+          <p id="abs-today-empty" class="muted">No changes today. Pick up and drop every child as usual.</p>
           <ul id="abs-today" class="people"></ul>
         </div>
         <div class="abs-day">
           <h3 class="list-title" id="abs-tomorrow-title">Tomorrow</h3>
-          <p id="abs-tomorrow-empty" class="muted">Every child is expected tomorrow.</p>
+          <p id="abs-tomorrow-legs" class="abs-legs"></p>
+          <p id="abs-tomorrow-empty" class="muted">No changes tomorrow. Pick up and drop every child as usual.</p>
           <ul id="abs-tomorrow" class="people"></ul>
         </div>
         <div class="abs-day" id="abs-later-wrap" hidden>
