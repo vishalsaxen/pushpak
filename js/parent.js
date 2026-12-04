@@ -364,6 +364,8 @@ function setupAbsences() {
   const openBtn = el("abs-open");
   const msg = el("abs-message");
   const whenTabs = [...form.querySelectorAll("[data-when]")];
+  const kindTabs = [...document.querySelectorAll("#absence-panel [data-kind]")];
+  let kind = "absent";
   const childKey = `pushpak.childName.${profile.uid}`;
   let when = "tomorrow";
 
@@ -383,8 +385,29 @@ function setupAbsences() {
     return { from, to: el("abs-to").value || from };
   }
 
+  function renderKind() {
+    kindTabs.forEach((t) => t.setAttribute("aria-selected", String(t.dataset.kind === kind)));
+    el("abs-help").textContent = A.KINDS[kind].help;
+    openBtn.textContent = A.KINDS[kind].cta;
+  }
+
+  function summaryLabel() {
+    return kind === "absent" ? "Not going" : `${A.KINDS[kind].label} (${A.KINDS[kind].detail.toLowerCase()})`;
+  }
+
   function renderForm() {
-    whenTabs.forEach((t) => t.setAttribute("aria-selected", String(t.dataset.when === when)));
+    renderKind();
+    kindTabs.forEach((t) =>
+    t.addEventListener("click", () => {
+      kind = t.dataset.kind;
+      say("");
+      if (form.hidden) renderKind();
+      else renderForm();
+    }),
+  );
+  renderKind();
+
+  whenTabs.forEach((t) => t.setAttribute("aria-selected", String(t.dataset.when === when)));
     el("abs-dates").hidden = when !== "dates";
     const today = A.dayKey();
     el("abs-from").min = today;
@@ -392,7 +415,7 @@ function setupAbsences() {
     el("abs-to").min = el("abs-from").value || today;
     const { from, to } = chosenRange();
     const problem = from ? A.checkRange(from, to) : "";
-    el("abs-summary").textContent = !from ? "" : problem || `Not going: ${A.prettyRange(from, to)}`;
+    el("abs-summary").textContent = !from ? "" : problem || `${summaryLabel()}: ${A.prettyRange(from, to)}`;
     el("abs-summary").className = `abs-summary${problem ? " bad" : ""}`;
   }
 
@@ -413,6 +436,16 @@ function setupAbsences() {
     form.hidden = true;
     openBtn.hidden = false;
   }
+
+  kindTabs.forEach((t) =>
+    t.addEventListener("click", () => {
+      kind = t.dataset.kind;
+      say("");
+      if (form.hidden) renderKind();
+      else renderForm();
+    }),
+  );
+  renderKind();
 
   whenTabs.forEach((t) =>
     t.addEventListener("click", () => {
@@ -452,6 +485,7 @@ function setupAbsences() {
         childName,
         from,
         to,
+        kind,
         note,
         createdAt: serverTimestamp(),
       });
@@ -462,10 +496,14 @@ function setupAbsences() {
       }
       el("abs-note").value = "";
       closeForm();
+      const what =
+        kind === "absent"
+          ? `${childName} is not going`
+          : `${childName} is ${A.KINDS[kind].label.toLowerCase()} (${A.KINDS[kind].detail.toLowerCase()})`;
       say(
         captainUid
-          ? `Sent. The captain and the school will see ${childName} is not going: ${A.prettyRange(from, to)}.`
-          : `Sent to the school: ${A.prettyRange(from, to)}. (No bus is linked to you yet.)`,
+          ? `Sent. The captain and the school will see ${what}: ${A.prettyRange(from, to)}.`
+          : `Sent to the school. ${what}: ${A.prettyRange(from, to)}. (No bus is linked to you yet.)`,
         "success",
       );
     } catch (err) {
@@ -499,7 +537,10 @@ function setupAbsences() {
                 label: "Cancel",
                 run: async (x) => {
                   await deleteDoc(doc(db, "absences", x.id));
-                  say(`Cancelled. ${x.childName} is expected on the bus: ${A.prettyRange(x.from, x.to)}.`, "success");
+                  say(
+                    `Cancelled. The captain and the school no longer see the "${A.KINDS[A.kindOf(x)].label}" notice for ${x.childName} (${A.prettyRange(x.from, x.to)}).`,
+                    "success",
+                  );
                 },
               },
             },

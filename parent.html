@@ -49,8 +49,13 @@
       <div id="map" class="map" aria-label="Your child's bus on the map"></div>
       <button id="center-btn" type="button" class="small-btn center-btn" hidden>Show the bus</button>
       <section class="panel" id="absence-panel">
-        <h2>Not going to school?</h2>
-        <p class="muted">Let the bus captain and the school know, so the bus doesn't wait at your stop.</p>
+        <h2>Change in bus travel?</h2>
+        <div class="tabs kind-tabs" role="tablist" aria-label="What is changing">
+          <button type="button" role="tab" data-kind="absent" aria-selected="true">Not going</button>
+          <button type="button" role="tab" data-kind="drop" aria-selected="false">Drop only</button>
+          <button type="button" role="tab" data-kind="pick" aria-selected="false">Pick only</button>
+        </div>
+        <p id="abs-help" class="muted">Your child won't take the bus at all, so the bus doesn't wait at your stop.</p>
         <button id="abs-open" type="button" class="cta">My child is not going to school</button>
         <form id="abs-form" class="fields" novalidate hidden>
           <div class="field">
@@ -87,7 +92,7 @@
         </form>
         <p id="abs-message" class="message" role="status" aria-live="polite"></p>
         <div id="abs-list-wrap" hidden>
-          <h3 class="list-title">Days you've marked</h3>
+          <h3 class="list-title">Changes you've sent</h3>
           <ul id="abs-list" class="people"></ul>
         </div>
       </section>

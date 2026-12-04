@@ -14,7 +14,19 @@ import { initHome } from "./home.js";
 import { logout } from "./session.js";
 import { busIcon, createMap, distance, kmh, ago, schoolPath } from "./live.js";
 import { setupAlertsControl, tripAlert } from "./alerts.js";
-import { absenceItem, addDays, coversDay, dayKey, noticeWhen, prettyDay, seenStore, watchAbsences } from "./absences.js";
+import {
+  absenceItem,
+  addDays,
+  byKind,
+  coversDay,
+  dayKey,
+  legSummary,
+  noticeLine,
+  noticeTitle,
+  prettyDay,
+  seenStore,
+  watchAbsences,
+} from "./absences.js";
 
 // How often positions are sent while on a trip.
 const MIN_GAP_MS = 10 * 1000; // at most one update every 10 s...
@@ -320,8 +332,12 @@ function renderAbsences() {
   }
   // A notice for today-and-tomorrow shows under Today only; list it again under Tomorrow too.
   for (const a of lists.today) if (coversDay(a, tomorrow)) lists.tomorrow.push(a);
-  el("abs-today-title").textContent = `Today · ${prettyDay(today)} (${lists.today.length} not coming)`;
-  el("abs-tomorrow-title").textContent = `Tomorrow · ${prettyDay(tomorrow)} (${lists.tomorrow.length} not coming)`;
+  lists.today.sort(byKind);
+  lists.tomorrow.sort(byKind);
+  el("abs-today-title").textContent = `Today · ${prettyDay(today)}`;
+  el("abs-tomorrow-title").textContent = `Tomorrow · ${prettyDay(tomorrow)}`;
+  el("abs-today-legs").textContent = legSummary(lists.today);
+  el("abs-tomorrow-legs").textContent = legSummary(lists.tomorrow);
   for (const key of ["today", "tomorrow", "later"]) {
     const ul = el(`abs-${key}`);
     ul.innerHTML = "";
@@ -335,10 +351,10 @@ function renderAbsences() {
 function announceAbsences(fresh) {
   if (!fresh.length) return;
   const today = dayKey();
-  const lines = fresh.map((a) => `${a.childName}: ${noticeWhen(a, today)}`);
-  const title = fresh.length === 1 ? `${fresh[0].childName} is not coming` : `${fresh.length} children not coming`;
+  const lines = fresh.map((a) => noticeLine(a, today));
+  const title = fresh.length === 1 ? noticeTitle(fresh[0]) : `${fresh.length} new bus changes`;
   const toast = el("abs-toast");
-  toast.textContent = fresh.length === 1 ? `${title}: ${noticeWhen(fresh[0], today)}` : `${title}: ${lines.join("; ")}`;
+  toast.textContent = fresh.length === 1 ? lines[0] : `${title}: ${lines.join("; ")}`;
   toast.hidden = false;
   clearTimeout(absToastTimer);
   absToastTimer = setTimeout(() => (toast.hidden = true), 60000);
